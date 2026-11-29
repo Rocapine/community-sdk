@@ -35,7 +35,7 @@ begin
 
   -- The return type gains `kind`, which create or replace can't change.
   if to_regprocedure('public.claim_message_push(uuid)') is not null
-     and pg_get_function_result('public.claim_message_push(uuid)'::regprocedure)
+     and pg_get_function_result(to_regprocedure('public.claim_message_push(uuid)'))
          not like '%kind text%' then
     drop function public.claim_message_push(uuid);
   end if;
