@@ -55,7 +55,7 @@ begin
   -- since. The message is claimed first (pushed_at): a second call for it gets nobody.
   -- An earlier draft returned setof uuid, which create or replace can't change.
   if to_regprocedure('public.claim_message_push(uuid)') is not null
-     and pg_get_function_result('public.claim_message_push(uuid)'::regprocedure) = 'SETOF uuid' then
+     and pg_get_function_result(to_regprocedure('public.claim_message_push(uuid)')) = 'SETOF uuid' then
     drop function public.claim_message_push(uuid);
   end if;
   create or replace function public.claim_message_push(p_message uuid)
