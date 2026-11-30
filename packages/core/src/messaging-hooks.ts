@@ -198,15 +198,29 @@ export function useAccountLinked(): boolean | null {
   return opts.enabled && data !== undefined ? data : null;
 }
 
+/** What a header badge counts: everything (`messages`, the Messages page), or only what
+ * its button opens (`dms`, `groups`), so a group message never lights the DMs button. */
+export type MessagingBadgeScope = "messages" | "dms" | "groups";
+
 /** The header badge per `messaging.badge`. A muted group (notify off) never lights
  * `followed` or `dot`. DMs and pending requests always count: the backend's followed
- * count has them, `all` adds `pendingRequests`. */
+ * count has them, `all` adds `pendingRequests`. A `dms` or `groups` scope counts from
+ * the conversation list, the `dms` one adding `pendingRequests` in every mode. */
 export function messagingBadge(
   badge: "followed" | "all" | "dot",
   followedUnread: number | undefined,
   conversations: Conversation[] | undefined,
   pendingRequests = 0,
+  scope: MessagingBadgeScope = "messages",
 ): { count: number; dot: boolean } {
+  if (scope !== "messages") {
+    const kind = scope === "dms" ? "dm" : "group";
+    const count =
+      (conversations ?? [])
+        .filter((c) => c.kind === kind && (badge === "all" || c.kind === "dm" || c.notify))
+        .reduce((n, c) => n + c.unread, 0) + (scope === "dms" ? pendingRequests : 0);
+    return badge === "dot" ? { count: 0, dot: count > 0 } : { count, dot: false };
+  }
   if (badge === "all")
     return {
       count: (conversations ?? []).reduce((n, c) => n + c.unread, 0) + pendingRequests,
@@ -216,31 +230,41 @@ export function messagingBadge(
   return { count: followedUnread ?? 0, dot: false };
 }
 
-/** The badge's queries: only those `messaging.badge` reads are enabled (DM requests:
- * with dms and `all` only). */
-export function messagingBadgeQueries(cfg: ResolvedCommunityConfig) {
+/** The badge's queries: only those `messaging.badge` and the scope read are enabled (DM
+ * requests: with dms, and `all` or the `dms` scope only). */
+export function messagingBadgeQueries(
+  cfg: ResolvedCommunityConfig,
+  scope: MessagingBadgeScope = "messages",
+) {
   const badge = messagingSettings(cfg)?.badge ?? "followed";
   const followed = unreadMessagesQueryOptions(cfg);
   const all = conversationsQueryOptions(cfg);
   const requests = dmRequestsQueryOptions(cfg);
+  const scoped = scope !== "messages";
   return {
     badge,
     on: all.enabled,
-    followed: { ...followed, enabled: followed.enabled && badge !== "all" },
-    all: { ...all, enabled: all.enabled && badge === "all" },
-    requests: { ...requests, enabled: requests.enabled && badge === "all" },
+    followed: { ...followed, enabled: followed.enabled && badge !== "all" && !scoped },
+    all: { ...all, enabled: all.enabled && (badge === "all" || scoped) },
+    requests: {
+      ...requests,
+      enabled: requests.enabled && scope !== "groups" && (badge === "all" || scope === "dms"),
+    },
   };
 }
 
-export function useMessagingBadge(): { count: number; dot: boolean } {
+export function useMessagingBadge(scope: MessagingBadgeScope = "messages"): {
+  count: number;
+  dot: boolean;
+} {
   useDmsLive();
-  const q = messagingBadgeQueries(useCommunityConfig());
+  const q = messagingBadgeQueries(useCommunityConfig(), scope);
   const f = useQuery(q.followed).data;
   const c = useQuery(q.all).data;
   const r = useQuery(q.requests).data;
   // A disabled query keeps its cached data: answer the module-off case here.
   return q.on
-    ? messagingBadge(q.badge, f, c, q.requests.enabled ? (r?.length ?? 0) : 0)
+    ? messagingBadge(q.badge, f, c, q.requests.enabled ? (r?.length ?? 0) : 0, scope)
     : { count: 0, dot: false };
 }
 
