@@ -9,6 +9,7 @@ import { haptic } from "./PressableScale";
 // 34pt tall: the hit slop takes the target to 44pt.
 const SEGMENT_HEIGHT = 34;
 const COUNT_SIZE = 18;
+const SEGMENTS_PADDING = 0.75;
 
 export function SegmentedTabs<K extends string>({
   items,
@@ -62,7 +63,7 @@ function makeStyles(theme: CommunityTheme) {
   return StyleSheet.create({
     segments: {
       flexDirection: "row",
-      padding: theme.spacing(0.75),
+      padding: theme.spacing(SEGMENTS_PADDING),
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surfaceMuted,
     },
@@ -73,7 +74,8 @@ function makeStyles(theme: CommunityTheme) {
       justifyContent: "center",
       gap: theme.spacing(1.5),
       minHeight: SEGMENT_HEIGHT,
-      borderRadius: theme.radius.sm,
+      // Concentric with the track: its radius minus the padding between them.
+      borderRadius: Math.max(theme.radius.md - theme.spacing(SEGMENTS_PADDING), 0),
     },
     segmentOn: { backgroundColor: theme.colors.accent },
     segmentLabel: { ...theme.typography.label, color: theme.colors.textMuted },
