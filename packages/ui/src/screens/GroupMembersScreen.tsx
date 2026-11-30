@@ -350,7 +350,7 @@ function makeStyles(theme: CommunityTheme) {
       ...noFocusRing,
     },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       textAlign: "center",
       marginHorizontal: theme.spacing(4),
@@ -358,7 +358,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     loader: { marginVertical: theme.spacing(6) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       marginTop: theme.spacing(6),
@@ -375,7 +375,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     removed: { opacity: 0.6 },
     section: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       textTransform: "uppercase",
       letterSpacing: 0.6,
@@ -391,7 +391,7 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.medium,
       color: theme.colors.textPrimary,
     },
-    tag: { ...theme.typography.caption, color: theme.colors.accent },
+    tag: { ...theme.typography.meta, color: theme.colors.accent },
     pill: {
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 1,
@@ -401,7 +401,7 @@ function makeStyles(theme: CommunityTheme) {
       paddingHorizontal: theme.spacing(3.5),
     },
     pillLabel: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.medium,
       fontWeight: theme.fontWeights.medium,
       color: theme.colors.textPrimary,

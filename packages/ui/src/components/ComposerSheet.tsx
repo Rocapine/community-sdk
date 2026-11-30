@@ -804,7 +804,7 @@ const makeStyles = (theme: CommunityTheme) =>
       borderColor: theme.colors.border,
       paddingHorizontal: theme.spacing(3.5),
       paddingVertical: theme.spacing(2.75),
-      ...theme.typography.bodySmall,
+      ...theme.typography.input,
       color: theme.colors.textPrimary,
       ...noFocusRingMultiline,
     },
@@ -815,7 +815,7 @@ const makeStyles = (theme: CommunityTheme) =>
       paddingVertical: theme.spacing(1.5),
     },
     pollAddText: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.medium,
       fontWeight: theme.fontWeights.medium,
       color: theme.colors.accent,

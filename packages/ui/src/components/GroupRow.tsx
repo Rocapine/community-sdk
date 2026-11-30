@@ -115,7 +115,14 @@ export function GroupRow({
         accessibilityRole="button"
         accessibilityLabel={a11y}
       >
-        <Avatar userId={null} name={group.name} url={group.imageUrl} size={44} placement="group" />
+        <Avatar
+          userId={null}
+          groupId={group.id}
+          name={group.name}
+          url={group.imageUrl}
+          size={44}
+          placement="group"
+        />
         <View style={styles.flex}>
           <Text style={styles.name} numberOfLines={1}>
             {group.name}
@@ -153,8 +160,8 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textPrimary,
     },
-    description: { ...theme.typography.meta, color: theme.colors.textMuted },
-    stats: { ...theme.typography.caption, color: theme.colors.textFaint, marginTop: 2 },
+    description: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
+    stats: { ...theme.typography.meta, color: theme.colors.textFaint, marginTop: 2 },
     button: {
       minWidth: 72,
       minHeight: 32,
@@ -166,7 +173,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     ghost: { backgroundColor: theme.colors.surfaceMuted },
     buttonLabel: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textInverse,

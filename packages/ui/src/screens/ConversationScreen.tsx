@@ -763,8 +763,9 @@ function Conversation({
                 {peerName}
               </Text>
               {peerOnline && (
-                <Text style={[styles.subtitle, { color: theme.colors.success }]}>
-                  {`● ${t("a11y.online")}`}
+                <Text style={styles.subtitle}>
+                  <Text style={{ color: theme.colors.success }}>● </Text>
+                  {t("a11y.online")}
                 </Text>
               )}
             </View>
@@ -780,6 +781,7 @@ function Conversation({
             {group && (
               <Avatar
                 userId={null}
+                groupId={group.id}
                 name={group.name}
                 url={group.imageUrl}
                 size={36}
@@ -808,11 +810,11 @@ function Conversation({
             accessibilityLabel={t("chat.notify")}
             accessibilityState={{ checked: notify }}
           >
-            <icons.bell
-              size={20}
-              color={notify ? theme.colors.accent : theme.colors.textMuted}
-              weight={notify ? "fill" : "regular"}
-            />
+            {notify ? (
+              <icons.notificationsOn size={20} color={theme.colors.accent} weight="fill" />
+            ) : (
+              <icons.notificationsOff size={20} color={theme.colors.textMuted} />
+            )}
           </Pressable>
         )}
       </View>
@@ -985,13 +987,13 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textPrimary,
     },
-    subtitle: { ...theme.typography.caption, color: theme.colors.textMuted },
+    subtitle: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     loader: { flex: 1 },
     list: { flex: 1 },
     listContent: { paddingVertical: theme.spacing(2) },
     olderLoader: { marginVertical: theme.spacing(3) },
     closed: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       textAlign: "center",
       paddingHorizontal: theme.spacing(6),
@@ -1006,7 +1008,7 @@ function makeStyles(theme: CommunityTheme) {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.hairline,
     },
-    error: { ...theme.typography.caption, color: theme.colors.danger, textAlign: "center" },
+    error: { ...theme.typography.bodySmall, color: theme.colors.danger, textAlign: "center" },
     join: {
       backgroundColor: theme.colors.accent,
       borderRadius: theme.radius.pill,
@@ -1015,7 +1017,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     disabled: { opacity: 0.5 },
     context: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       textAlign: "center",
       paddingHorizontal: theme.spacing(6),
@@ -1024,14 +1026,14 @@ function makeStyles(theme: CommunityTheme) {
       borderBottomColor: theme.colors.hairline,
     },
     seen: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       textAlign: "right",
       paddingHorizontal: theme.spacing(4),
       marginTop: theme.spacing(0.5),
     },
     requestHint: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       textAlign: "center",
     },

@@ -29,6 +29,8 @@ export type CommunityIconProps = {
  *  - `close`          — composer/search dismiss
  *  - `send`           — thread comment composer submit
  *  - `bell`           — feed header notifications entry point
+ *  - `notificationsOn`  — a group chat's header toggle while its notifications are on
+ *  - `notificationsOff` — the same toggle while they are off
  *  - `search`         — feed search toggle/input
  *  - `adminSeal`      — admin-account badge on a post/comment/profile
  *  - `pin`            — pinned-post indicator
@@ -54,6 +56,8 @@ export type CommunityIconName =
   | "close"
   | "send"
   | "bell"
+  | "notificationsOn"
+  | "notificationsOff"
   | "search"
   | "adminSeal"
   | "pin"

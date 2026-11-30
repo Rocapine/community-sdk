@@ -107,14 +107,14 @@ function makeStyles(theme: CommunityTheme) {
     },
     labelBox: { flex: 1 },
     label: {
-      ...theme.typography.meta,
+      ...theme.typography.label,
       fontFamily: theme.fonts.medium,
       fontWeight: theme.fontWeights.medium,
       color: theme.colors.textSecondary,
     },
     labelMine: { color: theme.colors.accent },
     pct: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textMuted,
@@ -122,7 +122,7 @@ function makeStyles(theme: CommunityTheme) {
       textAlign: "right",
     },
     total: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       marginTop: 2,
     },

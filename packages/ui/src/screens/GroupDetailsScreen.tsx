@@ -117,6 +117,7 @@ function Details({ groupId, onOpenMembers, onShare, onLeft, onBack }: GroupDetai
         <View style={styles.hero}>
           <Avatar
             userId={null}
+            groupId={group.id}
             name={group.name}
             url={group.imageUrl}
             size={80}
@@ -312,7 +313,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     loader: { marginTop: theme.spacing(8) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       marginTop: theme.spacing(6),
@@ -331,15 +332,15 @@ function makeStyles(theme: CommunityTheme) {
       textAlign: "center",
       marginTop: theme.spacing(1.5),
     },
-    stats: { ...theme.typography.meta, color: theme.colors.textMuted },
+    stats: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     description: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
       textAlign: "center",
       marginTop: theme.spacing(1),
     },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       textAlign: "center",
       marginHorizontal: theme.spacing(4),

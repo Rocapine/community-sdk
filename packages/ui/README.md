@@ -207,9 +207,11 @@ Not every app uses [expo-symbols](https://docs.expo.dev/versions/latest/sdk/symb
 so the icon set is injectable — `expo-symbols` is an optional peer
 (see above), not a hard dependency. Every icon this package renders is
 looked up by a semantic role name (`CommunityIconName`: `like`, `comment`,
-`reaction`, `menu`, `back`, `close`, `send`, `bell`, `search`,
-`adminSeal`, `pin`, `announcement`, `checkmark`, `poll`, `add`,
-`warning`, `compose`, `image`), never by a glyph name. `image` (the composer's
+`reaction`, `menu`, `back`, `close`, `send`, `bell`, `notificationsOn`,
+`notificationsOff`, `search`, `adminSeal`, `pin`, `announcement`, `checkmark`,
+`poll`, `add`, `warning`, `compose`, `image`, `reply`, `markAllRead`, `streak`,
+`messages`, `groups`), never by a glyph name. `notificationsOn` / `notificationsOff`
+(a group chat's notifications toggle) are new in 0.22.2: a complete set must add them. `image` (the composer's
 "add an image" button) is new with the images module: a host that types a
 **complete** `CommunityIconSet` must add it; at runtime a role you didn't pass
 falls back to the default, so nothing breaks for a partial set.
@@ -416,9 +418,9 @@ from core so the matching inbox items count as read.
 
 **Avatars.** Every avatar the SDK draws (rows, comments, header button,
 profiles, composer, edit preview) goes through `Avatar`. Pass
-`renderAvatar={({ userId, name, url, size, admin, handle, placement, badges }) => …}` to `CommunityUIProvider`
-to draw your own (e.g. a gradient per member); the default is the photo, else
-the initial on a flat colour.
+`renderAvatar={({ userId, groupId, name, url, size, admin, handle, placement, badges }) => …}` to `CommunityUIProvider`
+to draw your own (e.g. a gradient per member, keyed by `userId`, and per group, keyed by
+`groupId` on a group's picture); the default is the photo, else the initial on a flat colour.
 
 **Member badges** (badges module). Declare your badges in `modules.badges`, e.g.
 `{ pregnancy: { placements: ["post", "comment", "profile"] } }`, return their data

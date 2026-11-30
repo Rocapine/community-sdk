@@ -52,10 +52,10 @@ function makeStyles(theme: CommunityTheme) {
     },
     tint: { opacity: 0.12 },
     author: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
     },
-    excerpt: { ...theme.typography.caption, opacity: 0.8 },
+    excerpt: { ...theme.typography.bodySmall, opacity: 0.8 },
   });
 }

@@ -182,13 +182,13 @@ function makeStyles(theme: CommunityTheme) {
       paddingLeft: theme.spacing(2),
     },
     bannerTitle: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.accent,
     },
-    bannerDetail: { ...theme.typography.caption, color: theme.colors.textMuted },
-    error: { ...theme.typography.caption, color: theme.colors.danger },
+    bannerDetail: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
+    error: { ...theme.typography.bodySmall, color: theme.colors.danger },
     thumbWrap: { alignSelf: "flex-start" },
     thumb: { width: THUMB, height: THUMB, borderRadius: theme.radius.sm },
     thumbLoading: {

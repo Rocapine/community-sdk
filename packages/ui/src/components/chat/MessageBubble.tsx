@@ -6,11 +6,12 @@
 // Gestures: a double tap on the bubble (double click on web) likes or unlikes, with a
 // small heart pop; taps on the like pill, the quote or a card stay theirs. A photo's
 // single tap opens the viewer only once the double tap has failed, so a double tap on
-// a photo never opens it. A swipe right (native only) replies: the bubble follows the
-// finger a little, a reply icon shows, a haptic marks the threshold. Vertical moves
-// stay the list's (`touch-action: pan-y` on web), and touches at the screen's left
-// edge stay the system's back swipe. The menu (long press, right click or the "…" on
-// hover or focus on web) keeps Like and Reply, and screen readers get both as actions.
+// a photo never opens it. A swipe right replies: the bubble follows the finger (or, on
+// web, the mouse drag or a trackpad's two-finger swipe) a little, a reply icon shows, a
+// haptic marks the threshold. Vertical moves stay the list's (`touch-action: pan-y` on
+// web), and touches at the screen's left edge stay the system's back swipe. The menu
+// (long press, right click or the "…" on hover or focus on web) keeps Like and Reply,
+// and screen readers get both as actions.
 // Web: no text selection in bubbles (a double click would select a word); the menu's
 // Copy copies the text.
 import {
@@ -32,6 +33,7 @@ import {
   View,
   type AccessibilityActionEvent,
   type LayoutChangeEvent,
+  type ViewInstance,
 } from "react-native";
 import { Gesture, GestureDetector, type GestureType } from "react-native-gesture-handler";
 import Animated, {
@@ -58,6 +60,7 @@ import {
   swipeTriggered,
 } from "../../utils/chatGestures";
 import { imageRatio } from "../../utils/postImage";
+import { WHEEL_IDLE_MS, WHEEL_START, wheelSwipeStep } from "../../utils/wheelSwipe";
 import { AttachmentCard } from "../AttachmentCard";
 import { Avatar } from "../Avatar";
 import { ImageViewerContext } from "../ImageViewer";
@@ -174,7 +177,7 @@ export const MessageBubble = memo(function MessageBubble({
   const reply = useCallback(() => latest.current.onReply?.(latest.current.m), []);
   const tick = useCallback(() => haptic("light"), []);
   const canLike = !!onToggleLike;
-  const canReply = !web && !!onReply;
+  const canReply = !!onReply;
   // Where the bubble's own controls sit (layout relative to the bubble), so a tap on
   // them never counts toward a double tap; null while not shown.
   const pillRect = useSharedValue<Rect | null>(null);
@@ -253,6 +256,35 @@ export const MessageBubble = memo(function MessageBubble({
     );
   }, [canReply, reduceMotion, reply, tick, swipe, armed]);
   const swipeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: swipe.value }] }));
+  // Web trackpads: a two-finger swipe right replies (wheel events, see utils/wheelSwipe).
+  // Not passive, so the swipe never also takes the browser back a page.
+  const wheelTarget = useRef<ViewInstance>(null);
+  useEffect(() => {
+    const node = wheelTarget.current as unknown as HTMLElement | null;
+    if (!web || !canReply || !node?.addEventListener) return;
+    let state = WHEEL_START;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onWheel = (e: WheelEvent) => {
+      const step = wheelSwipeStep(state, e.deltaX, e.deltaY);
+      if (!step) return;
+      e.preventDefault();
+      state = step.state;
+      swipe.value = step.offset;
+      if (step.reply) reply();
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        state = WHEEL_START;
+        swipe.value = latest.current.reduceMotion
+          ? withTiming(0, { duration: 150 })
+          : withSpring(0, { damping: 20, stiffness: 260 });
+      }, WHEEL_IDLE_MS);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      clearTimeout(idle);
+      node.removeEventListener("wheel", onWheel);
+    };
+  }, [canReply, reply, swipe]);
   const replyIconStyle = useAnimatedStyle(() => ({
     // Fully shown when the swipe arms (the haptic), not only at the bubble's maximum.
     opacity: interpolate(
@@ -427,17 +459,18 @@ export const MessageBubble = memo(function MessageBubble({
       {more}
     </>
   );
-  // Web: the row tracks the hover, so the "…" stays while the pointer moves onto it.
+  // Web: the row tracks the hover, so the "…" stays while the pointer moves onto it. Plain
+  // pointer events, not a Pressable's hover: react-native-web ends a Pressable's hover when
+  // the pointer enters a Pressable inside it (the bubble, the "…" itself).
   const row = web ? (
-    <Pressable
-      onHoverIn={() => setHover(true)}
-      onHoverOut={() => setHover(false)}
-      accessible={false}
-      focusable={false}
+    <View
+      ref={wheelTarget}
+      onPointerEnter={(e) => e.nativeEvent.pointerType !== "touch" && setHover(true)}
+      onPointerLeave={() => setHover(false)}
       style={rowStyle}
     >
       {content}
-    </Pressable>
+    </View>
   ) : (
     <View style={rowStyle}>{content}</View>
   );
@@ -563,8 +596,8 @@ function makeStyles(theme: CommunityTheme) {
     rowLiked: { marginBottom: theme.spacing(3) },
     bubble: {
       maxWidth: "78%",
-      paddingVertical: theme.spacing(1.75),
-      paddingHorizontal: theme.spacing(2.5),
+      paddingVertical: theme.spacing(2),
+      paddingHorizontal: theme.spacing(3),
       borderRadius: theme.radius.md,
     },
     bubbleOwn: { backgroundColor: theme.colors.accent },
@@ -574,18 +607,17 @@ function makeStyles(theme: CommunityTheme) {
     tailOther: { borderBottomLeftRadius: theme.radius.sm / 2 },
     sending: { opacity: 0.6 },
     name: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.accent,
       marginBottom: theme.spacing(0.5),
     },
-    body: { ...theme.typography.bodySmall },
+    body: { ...theme.typography.body },
     deleted: { fontStyle: "italic", opacity: 0.6 },
     meta: {
       ...theme.typography.caption,
-      fontSize: theme.typography.caption.fontSize - 2,
-      opacity: 0.65,
+      opacity: 0.7,
       marginTop: theme.spacing(0.75),
       textAlign: "right",
     },
@@ -607,7 +639,6 @@ function makeStyles(theme: CommunityTheme) {
     likeOther: { left: theme.spacing(1.5) },
     likeCount: {
       ...theme.typography.caption,
-      fontSize: theme.typography.caption.fontSize - 2,
       color: theme.colors.textSecondary,
     },
     more: {

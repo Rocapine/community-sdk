@@ -231,6 +231,7 @@ export function GroupAttachment({
             <>
               <Avatar
                 userId={null}
+                groupId={group.id}
                 name={group.name}
                 url={group.imageUrl}
                 size={36}
@@ -266,6 +267,7 @@ export function GroupAttachment({
                 <View style={styles.bannerAvatar}>
                   <Avatar
                     userId={null}
+                    groupId={group.id}
                     name={group.name}
                     url={group.imageUrl}
                     size={40}
@@ -294,6 +296,7 @@ export function GroupAttachment({
             <View style={styles.head}>
               <Avatar
                 userId={null}
+                groupId={group.id}
                 name={group.name}
                 url={group.imageUrl}
                 size={44}
@@ -335,9 +338,9 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textPrimary,
     },
-    stats: { ...theme.typography.caption, color: theme.colors.textFaint, marginTop: 2 },
+    stats: { ...theme.typography.meta, color: theme.colors.textFaint, marginTop: 2 },
     description: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,
       marginTop: theme.spacing(2),
     },
@@ -377,7 +380,7 @@ function makeStyles(theme: CommunityTheme) {
     buttonWide: { alignSelf: "stretch", minHeight: 38 },
     ghost: { backgroundColor: theme.colors.surfaceMuted },
     buttonLabel: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textInverse,
@@ -394,9 +397,9 @@ function makeStyles(theme: CommunityTheme) {
       borderStyle: "dashed",
       borderColor: theme.colors.borderStrong,
     },
-    goneText: { ...theme.typography.meta, color: theme.colors.textFaint },
+    goneText: { ...theme.typography.bodySmall, color: theme.colors.textFaint },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       marginTop: theme.spacing(1.5),
     },
