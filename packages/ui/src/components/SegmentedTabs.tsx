@@ -186,6 +186,7 @@ function makeStyles(theme: CommunityTheme) {
       lineHeight: 12,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
+      fontVariant: ["tabular-nums"],
     },
   });
 }

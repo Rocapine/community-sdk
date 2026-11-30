@@ -1,6 +1,6 @@
 // The built-in "join the group" attachment (`{ type: "group", id }`), drawn unless the
 // host's `renderAttachment` handles it. Validated mockup A ("card", in a post): the
-// group's picture, name and "N members · X online", two lines of description and a
+// group's picture, name and "N members ● X online", two lines of description and a
 // full-width Join / Open button; B ("banner", `groups.shareCardLayout`): the same under a
 // banner; C ("compact", in a message bubble): one line, no description. A deleted group
 // shows "This group no longer exists".
@@ -42,7 +42,7 @@ import {
 } from "../utils/groups";
 import { ModalHandoffContext } from "../utils/modalHandoff";
 import { Avatar } from "./Avatar";
-import { OnlineLabel } from "./OnlineLabel";
+import { GroupStats } from "./OnlineLabel";
 import { PressableScale } from "./PressableScale";
 
 /** Where a group card (or the feed's Groups home) opens a group. */
@@ -158,20 +158,12 @@ export function GroupAttachment({
   const members = t("chat.members", { count: group.memberCount });
   const on = onlineLabel(online, t);
   const stats = (
-    // Its own label: VoiceOver would read the dot of "● 3 online" as a black circle.
-    <Text
-      style={styles.stats}
-      numberOfLines={1}
-      accessibilityLabel={[members, on].filter(Boolean).join(", ")}
-    >
-      {members}
-      {on && (
-        <>
-          {" · "}
-          <OnlineLabel count={online} />
-        </>
-      )}
-    </Text>
+    <GroupStats
+      memberCount={group.memberCount}
+      online={online}
+      textStyle={styles.stats}
+      style={styles.statsRow}
+    />
   );
   const label = t(action === "open" ? "groups.open" : compact ? "chat.join" : "groups.card.join");
   const button = showButton && (
@@ -338,7 +330,8 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textPrimary,
     },
-    stats: { ...theme.typography.meta, color: theme.colors.textFaint, marginTop: 2 },
+    stats: { ...theme.typography.meta, color: theme.colors.textFaint },
+    statsRow: { marginTop: 2 },
     description: {
       ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,

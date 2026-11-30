@@ -1091,7 +1091,7 @@ function MessagesButton({
   const t = useT();
   const icons = useCommunityIcons();
   const styles = useThemedStyles(makeStyles);
-  const badge = useMessagingBadge();
+  const badge = useMessagingBadge(kind);
   const Icon = kind === "groups" ? icons.groups : icons.messages;
   const label = t(
     kind === "groups" ? "groups.home.groups" : kind === "dms" ? "a11y.dms" : "messages.title",
@@ -1240,6 +1240,7 @@ function makeStyles(theme: CommunityTheme) {
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textInverse,
+      fontVariant: ["tabular-nums"],
     },
     segments: { marginTop: theme.spacing(1), marginBottom: theme.spacing(2.5) },
     switchRow: {

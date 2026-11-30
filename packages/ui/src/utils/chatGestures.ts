@@ -11,27 +11,40 @@
 //   that to `exports.X`, so the worklet would capture the module's whole `exports`).
 
 const REPLY_AT = 64;
-const MAX = 48;
+const FOLLOW = 0.75;
+const STRETCH = 20;
+const FLICK_AT = 32;
+const FLICK_SPEED = 600;
 const EDGE = 24;
 
 /** The finger travel (pt) that triggers a reply. */
 export const SWIPE_REPLY_AT = REPLY_AT;
-/** How far the bubble follows the finger, at most (pt). */
-export const SWIPE_MAX = MAX;
+/** How far the bubble can go (pt): the armed offset plus the stretch it tends to. */
+export const SWIPE_MAX = REPLY_AT * FOLLOW + STRETCH;
 /** Touches starting this close to the screen's left edge belong to the system's back
  * swipe (iOS). */
 export const SWIPE_EDGE = EDGE;
 
-/** The bubble's offset for a finger travel `dx`: right only, half the travel, capped. */
+/** The bubble's offset for a finger travel `dx`: right only, three quarters of the travel
+ * up to the reply point, then a rubber band that tends to `STRETCH` more, never a hard stop. */
 export const swipeOffset = (dx: number): number => {
   "worklet";
-  return Math.min(MAX, Math.max(0, dx) * 0.5);
+  const d = Math.max(0, dx);
+  if (d <= REPLY_AT) return d * FOLLOW;
+  return REPLY_AT * FOLLOW + STRETCH * (1 - Math.exp(-(d - REPLY_AT) / (STRETCH * 2)));
 };
 
-/** Whether releasing at `dx` replies. */
+/** Whether the swipe is armed at `dx` (the haptic, the reply icon fully shown). */
 export const swipeTriggered = (dx: number): boolean => {
   "worklet";
   return dx >= REPLY_AT;
+};
+
+/** Whether releasing at `dx` with velocity `vx` (pt/s) replies: armed, or a quick flick
+ * past half the way. */
+export const swipeReleaseReplies = (dx: number, vx: number): boolean => {
+  "worklet";
+  return dx >= REPLY_AT || (dx >= FLICK_AT && vx >= FLICK_SPEED);
 };
 
 /** The bubble's offset when the swipe arms (the reply icon is fully shown there). */

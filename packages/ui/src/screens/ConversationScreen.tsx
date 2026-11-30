@@ -84,7 +84,7 @@ import { ChatComposer } from "../components/chat/ChatComposer";
 import { DaySeparator } from "../components/chat/DaySeparator";
 import { MessageBubble } from "../components/chat/MessageBubble";
 import { MessageMenu, type MessageMenuAction } from "../components/chat/MessageMenu";
-import { OnlineLabel } from "../components/OnlineLabel";
+import { OnlineLabel, OnlineText } from "../components/OnlineLabel";
 import { TypingLine } from "../components/chat/TypingLine";
 import {
   canDeleteMessage,
@@ -762,12 +762,7 @@ function Conversation({
               <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
                 {peerName}
               </Text>
-              {peerOnline && (
-                <Text style={styles.subtitle}>
-                  <Text style={{ color: theme.colors.success }}>● </Text>
-                  {t("a11y.online")}
-                </Text>
-              )}
+              {peerOnline && <OnlineText label={t("a11y.online")} style={styles.subtitle} />}
             </View>
           </Pressable>
         ) : (

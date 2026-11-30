@@ -25,6 +25,7 @@ import {
   hitsControl,
   startsAtEdge,
   swipeOffset,
+  swipeReleaseReplies,
   swipeTriggered,
 } from "../utils/chatGestures";
 
@@ -151,10 +152,22 @@ describe("replyPreview (under 'Replying to …')", () => {
 });
 
 describe("swipe to reply", () => {
-  it("follows the finger rightwards only, at half speed, capped", () => {
+  it("follows the finger rightwards only, then stretches without a hard stop", () => {
     expect(swipeOffset(-40)).toBe(0);
-    expect(swipeOffset(20)).toBe(10);
-    expect(swipeOffset(1000)).toBe(SWIPE_MAX);
+    expect(swipeOffset(20)).toBe(15);
+    const past = [SWIPE_REPLY_AT + 10, SWIPE_REPLY_AT + 40, SWIPE_REPLY_AT + 400].map(swipeOffset);
+    expect(past[0]).toBeGreaterThan(SWIPE_ARMED_OFFSET);
+    expect(past[1]).toBeGreaterThan(past[0]!);
+    expect(past[2]).toBeLessThan(SWIPE_MAX);
+    // Past the reply point, each extra point of travel moves the bubble less.
+    expect(past[1]! - past[0]!).toBeLessThan(30 * 0.75);
+  });
+
+  it("a release replies when armed, or on a quick flick past half the way", () => {
+    expect(swipeReleaseReplies(SWIPE_REPLY_AT, 0)).toBe(true);
+    expect(swipeReleaseReplies(SWIPE_REPLY_AT / 2, 800)).toBe(true);
+    expect(swipeReleaseReplies(SWIPE_REPLY_AT / 2, 200)).toBe(false);
+    expect(swipeReleaseReplies(SWIPE_REPLY_AT / 4, 2000)).toBe(false);
   });
 
   it("replies from the threshold on", () => {

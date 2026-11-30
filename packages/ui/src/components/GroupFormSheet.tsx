@@ -196,9 +196,6 @@ export function GroupFormSheet({
                 </View>
               )}
             </PressableScale>
-            <Text style={styles.imageLabel}>
-              {t(shownImage ? "groups.form.changeImage" : "groups.form.addImage")}
-            </Text>
             {rejected("image")}
           </View>
         )}
@@ -344,7 +341,6 @@ function makeStyles(theme: CommunityTheme) {
       justifyContent: "center",
     },
     imagePlus: { ...theme.typography.display, color: theme.colors.accent },
-    imageLabel: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     label: {
       ...theme.typography.bodySmall,
       fontFamily: theme.fonts.medium,

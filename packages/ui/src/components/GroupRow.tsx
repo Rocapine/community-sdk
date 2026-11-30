@@ -1,5 +1,5 @@
 // One group in Explore (validated mockup A: compact row; B: card with a banner,
-// `exploreLayout: "cards"`): picture, name, description, "N members · X online"
+// `exploreLayout: "cards"`): picture, name, description, "N members ● X online"
 // and a Join / Open button. Tapping the row opens the group (a preview when not a
 // member); the button joins, or opens.
 import type { Group } from "@rocapine/community-core";
@@ -10,7 +10,7 @@ import type { CommunityTheme } from "../theme";
 import { exploreRowAction, onlineLabel } from "../utils/groups";
 import { initialOf } from "../utils/initial";
 import { Avatar } from "./Avatar";
-import { OnlineLabel } from "./OnlineLabel";
+import { GroupStats } from "./OnlineLabel";
 import { PressableScale } from "./PressableScale";
 
 export function GroupRow({
@@ -37,20 +37,12 @@ export function GroupRow({
   const on = onlineLabel(online, t);
 
   const stats = (
-    // Its own label: VoiceOver would read the dot of "● 3 online" as a black circle.
-    <Text
-      style={styles.stats}
-      numberOfLines={1}
-      accessibilityLabel={[members, on].filter(Boolean).join(", ")}
-    >
-      {members}
-      {on && (
-        <>
-          {" · "}
-          <OnlineLabel count={online} />
-        </>
-      )}
-    </Text>
+    <GroupStats
+      memberCount={group.memberCount}
+      online={online}
+      textStyle={styles.stats}
+      style={styles.statsRow}
+    />
   );
   const button = (
     <PressableScale
@@ -161,7 +153,8 @@ function makeStyles(theme: CommunityTheme) {
       color: theme.colors.textPrimary,
     },
     description: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
-    stats: { ...theme.typography.meta, color: theme.colors.textFaint, marginTop: 2 },
+    stats: { ...theme.typography.meta, color: theme.colors.textFaint },
+    statsRow: { marginTop: 2 },
     button: {
       minWidth: 72,
       minHeight: 32,
