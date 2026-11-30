@@ -1,5 +1,25 @@
 # @rocapine/community-ui
 
+## 0.24.0
+
+### Patch Changes
+
+- 178d83f: - **Feed bars stay put until the member scrolls.** The feed hid its top bar (and the host's `bottomChrome`) on any scroll event, including the ones iOS sends on its own when the top inset is applied, when the feed jumps to its first post, or when the posts arrive. On a slow first load the feed could open with both bars hidden, and only a scroll brought them back. Only a drag or its fling moves them now.
+  - **`SegmentedTabs` corners are concentric**: the selected segment's radius is the track's radius minus the padding between them (it was `radius.sm`).
+  - **Faster feed**: `core/022_feed_order_index.sql` indexes the feed's order (`pinned_at desc nulls last, created_at desc`). Without it a member's feed page was built for every post before the sort kept 20, over a second past ~15k posts. Run `npx @rocapine/community upgrade`, then apply the migration.
+- 178d83f: Messaging polish: the `dms` and `groups` header buttons badge only their own conversations; the group form drops the caption under the picture; swipe to reply follows the finger more closely, stretches past the reply point instead of stopping dead, replies on a quick flick, and settles back on an ease-out with no bounce; the like count and the unread counts use tabular figures; "12 members ● 3 online" lines use the green dot as the separator (a centered view, no "·"), in the group details, group rows and group cards, and the DM header's dot matches.
+- 178d83f: - **Readable messaging.** Group chats, DMs, the Messages page, group pages and polls now follow the type scale by intent: what you read (a message, a poll option, a group's description, empty states) is `body`; names and buttons are `label`, and nothing tappable is below `bodySmall`; secondary lines (a conversation's last message, a group row's description, the chat header's subtitle) are `bodySmall`; times, counts and member stats are `meta`, and `caption` only sits in small badges. The bubble's time and like count no longer shrink below `caption`, and the bubble's padding grew with its text.
+  - **`SegmentedTabs` slides**: the accent pill moves to the selected side and the labels and counts change color with it (instant with Reduce Motion).
+  - **Notification toggle icons**: a group chat's header shows the new `notificationsOn` icon role while its notifications are on and `notificationsOff` while they are off (defaults: `bell.and.waves.left.and.right` / `bell.slash`, Material `notifications_active` / `notifications_off`). A host passing a complete `CommunityIconSet` must add them.
+  - **`renderAvatar` gets `groupId`**: the group's id for a group's picture (`placement` "group"), null otherwise, so a host can give each group its own look the way members get one by `userId`.
+  - **"● Online" in the text color**: only the dot stays green, the words take the line's color (green text was hard to read on light surfaces).
+  - **Web chat**: the "…" next to a message no longer disappears when the pointer reaches it (a Pressable's hover ended when the pointer entered the bubble or the "…"), and a swipe right replies on web too: a mouse or touch drag, or a trackpad's two-finger swipe.
+  - French: the home's first segment reads "Fils".
+- 178d83f: The quote in a reply's bubble sits the same distance from the bubble's top, sides and the text under it (and from the author's name above it), and its left edge is a straight bar that the rounded corners clip.
+- Updated dependencies [178d83f]
+- Updated dependencies [178d83f]
+  - @rocapine/community-core@0.24.0
+
 ## 0.22.0
 
 ### Minor Changes

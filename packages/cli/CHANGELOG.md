@@ -1,5 +1,17 @@
 # @rocapine/community
 
+## 0.24.0
+
+### Minor Changes
+
+- 178d83f: Message likes push their author: new migration `messaging/007_like_push.sql` (trigger, `claim_message_like_push`, `message_likes.pushed_at`) and `notify-message` handles `{ like }` bodies — "Sender liked your message" in a group, "Liked your message" under the sender's name in a DM, with the conversation's own switches, each like once and a message's likes at most once a minute, nothing with `pushPreview: "none"`. Push copy: group replies read "Sender replied to your message"; a DM's body no longer repeats the sender (the title has it): "Sent you a message", "Replied to your message", "Liked your message" (new keys `message.groupLike`, `message.dmReply`, `message.dmLike`; `message.dmBody`'s built-in drops `{sender}`). Run `upgrade`, then redeploy `notify-message`.
+
+### Patch Changes
+
+- 178d83f: - **Feed bars stay put until the member scrolls.** The feed hid its top bar (and the host's `bottomChrome`) on any scroll event, including the ones iOS sends on its own when the top inset is applied, when the feed jumps to its first post, or when the posts arrive. On a slow first load the feed could open with both bars hidden, and only a scroll brought them back. Only a drag or its fling moves them now.
+  - **`SegmentedTabs` corners are concentric**: the selected segment's radius is the track's radius minus the padding between them (it was `radius.sm`).
+  - **Faster feed**: `core/022_feed_order_index.sql` indexes the feed's order (`pinned_at desc nulls last, created_at desc`). Without it a member's feed page was built for every post before the sort kept 20, over a second past ~15k posts. Run `npx @rocapine/community upgrade`, then apply the migration.
+
 ## 0.23.0
 
 ### Minor Changes
