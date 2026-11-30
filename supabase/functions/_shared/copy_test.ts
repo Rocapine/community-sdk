@@ -118,13 +118,10 @@ Deno.test("pushCopy: group message copy, every UI locale", () => {
 });
 
 Deno.test("pushCopy: DM copy, every UI locale", () => {
-  assertEquals(
-    pushCopy("fr").text("message.dmBody", { sender: "Jean" }),
-    "Jean t'a envoyé un message",
-  );
+  assertEquals(pushCopy("fr").text("message.dmBody", { sender: "Jean" }), "T'a envoyé un message");
   assertEquals(
     pushCopy("fr-vous").text("message.dmBody", { sender: "Jean" }),
-    "Jean vous a envoyé un message",
+    "Vous a envoyé un message",
   );
   assertEquals(pushCopy("en").text("message.request"), "You have a new message request");
   const en = pushCopy("en");
@@ -132,11 +129,19 @@ Deno.test("pushCopy: DM copy, every UI locale", () => {
     const copy = pushCopy(locale);
     const body = copy.text("message.dmBody", { sender: "Jean" });
     const request = copy.text("message.request");
-    const reply = copy.text("message.groupReply", { sender: "Jean" });
-    assertEquals(body.includes("Jean"), true, locale);
-    assertEquals(reply.includes("Jean"), true, locale);
-    if (locale !== "en")
-      assertEquals(reply !== en.text("message.groupReply", { sender: "Jean" }), true, locale);
+    // The DM's sender is the push's title: its body never names them again.
+    assertEquals(body.includes("Jean"), false, locale);
+    for (const key of ["message.dmReply", "message.dmLike"] as const) {
+      const text = copy.text(key, { sender: "Jean" });
+      assertEquals(text.length > 0 && !text.includes("Jean") && !text.includes("{"), true, locale);
+      if (locale !== "en") assertEquals(text !== en.text(key), true, `${locale} ${key}`);
+    }
+    for (const key of ["message.groupReply", "message.groupLike"] as const) {
+      const text = copy.text(key, { sender: "Jean" });
+      assertEquals(text.includes("Jean"), true, `${locale} ${key}`);
+      if (locale !== "en")
+        assertEquals(text !== en.text(key, { sender: "Jean" }), true, `${locale} ${key}`);
+    }
     assertEquals(request.length > 0 && !request.includes("{"), true, locale);
     if (locale !== "en") {
       assertEquals(body !== en.text("message.dmBody", { sender: "Jean" }), true, locale);
@@ -165,10 +170,16 @@ Deno.test("groupMessageBody: a reply to the recipient says so, per pushPreview",
   const fr = pushCopy("fr");
   assertEquals(
     groupMessageBody(fr, "full", "Jean", "Salut", false, true),
-    "Jean t'a répondu: Salut",
+    "Jean a répondu à ton message: Salut",
   );
-  assertEquals(groupMessageBody(fr, "sender", "Jean", "Secret", false, true), "Jean t'a répondu");
-  assertEquals(groupMessageBody(fr, "full", "Jean", null, false, true), "Jean t'a répondu");
+  assertEquals(
+    groupMessageBody(fr, "sender", "Jean", "Secret", false, true),
+    "Jean a répondu à ton message",
+  );
+  assertEquals(
+    groupMessageBody(fr, "full", "Jean", null, false, true),
+    "Jean a répondu à ton message",
+  );
   // Neutral pushes never name anyone, a reply included.
   assertEquals(
     groupMessageBody(fr, "none", "Jean", "Secret", false, true),
@@ -176,6 +187,6 @@ Deno.test("groupMessageBody: a reply to the recipient says so, per pushPreview",
   );
   assertEquals(
     groupMessageBody(pushCopy("en"), "full", "Ann", "Hi", false, true),
-    "Ann replied to you: Hi",
+    "Ann replied to your message: Hi",
   );
 });

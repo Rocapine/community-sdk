@@ -6,6 +6,8 @@ import { useT, useThemedStyles } from "../../ThemeProvider";
 import type { CommunityTheme } from "../../theme";
 import { quoteExcerpt } from "../../utils/chat";
 
+const BAR = 3;
+
 export function QuoteBlock({
   replyTo,
   color,
@@ -21,13 +23,11 @@ export function QuoteBlock({
   const author = useProfile(replyTo.authorId || null).data;
   const excerpt = quoteExcerpt(replyTo.body, replyTo.deleted, t) || t("image.photo");
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.quote, { borderLeftColor: color }]}
-      accessibilityRole="button"
-    >
+    <Pressable onPress={onPress} style={styles.quote} accessibilityRole="button">
       {/* A tint of the bubble's own text color: reads on any bubble, any theme. */}
       <View style={[StyleSheet.absoluteFill, styles.tint, { backgroundColor: color }]} />
+      {/* A straight bar the frame's rounded corners clip, not a border that follows them. */}
+      <View style={[styles.bar, { backgroundColor: color }]} />
       {author && (
         <Text style={[styles.author, { color }]} numberOfLines={1}>
           @{author.handle ?? author.name}
@@ -42,15 +42,14 @@ export function QuoteBlock({
 
 function makeStyles(theme: CommunityTheme) {
   return StyleSheet.create({
-    // A straight bar on the left: only the right corners are rounded.
     quote: {
-      borderLeftWidth: 3,
-      borderTopRightRadius: theme.radius.sm,
-      borderBottomRightRadius: theme.radius.sm,
+      borderRadius: theme.radius.sm,
       paddingVertical: theme.spacing(1.5),
-      paddingHorizontal: theme.spacing(2),
+      paddingLeft: theme.spacing(2) + BAR,
+      paddingRight: theme.spacing(2),
       overflow: "hidden",
     },
+    bar: { position: "absolute", left: 0, top: 0, bottom: 0, width: BAR },
     tint: { opacity: 0.12 },
     author: {
       ...theme.typography.bodySmall,
