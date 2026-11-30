@@ -225,6 +225,7 @@ What each SDK feature gives the dashboard to manage. Update a row when the SDK c
 | Chat image sweep without groups (dms `009`)                                                                                                      | 0.22                                     | Nothing; run by `daily-moderation`                                                                                                                                | —       |
 | Group events in the notification center (inbox `005`)                                                                                            | 0.22                                     | Nothing; sent by moderation                                                                                                                                       | —       |
 | One push row per device, `push_devices` (push `006`)                                                                                             | 0.21.8                                   | Nothing to manage; notify everyone reaches every device                                                                                                           | —       |
+| Pin end, `pinned_until` (core `023`)                                                                                                             | next                                     | "Pin until" in the composer                                                                                                                                       | 7       |
 
 ## Open questions
 
