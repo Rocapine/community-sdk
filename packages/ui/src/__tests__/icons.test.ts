@@ -54,6 +54,8 @@ describe("mergeIcons", () => {
       "close",
       "send",
       "bell",
+      "notificationsOn",
+      "notificationsOff",
       "search",
       "adminSeal",
       "pin",

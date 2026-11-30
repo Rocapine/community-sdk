@@ -384,6 +384,7 @@ export const GroupConversationRow = memo(function GroupConversationRow({
     >
       <Avatar
         userId={null}
+        groupId={c.id}
         name={name}
         url={c.imageUrl ?? pending?.imageUrl ?? null}
         size={44}
@@ -422,7 +423,7 @@ function makeStyles(theme: CommunityTheme) {
     loader: { marginTop: theme.spacing(8) },
     emptyBlock: { paddingTop: theme.spacing(6) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       paddingHorizontal: theme.spacing(6),
@@ -494,17 +495,17 @@ function makeStyles(theme: CommunityTheme) {
     },
     strong: { fontFamily: theme.fonts.bold, fontWeight: theme.fontWeights.bold },
     tag: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textSecondary,
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: theme.radius.sm,
       paddingHorizontal: theme.spacing(1.5),
       overflow: "hidden",
     },
-    preview: { ...theme.typography.meta, color: theme.colors.textMuted },
+    preview: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     previewUnread: { color: theme.colors.textSecondary },
     rowEnd: { alignItems: "flex-end", gap: theme.spacing(1) },
-    time: { ...theme.typography.caption, color: theme.colors.textFaint },
+    time: { ...theme.typography.meta, color: theme.colors.textFaint },
     count: {
       minWidth: 20,
       height: 20,

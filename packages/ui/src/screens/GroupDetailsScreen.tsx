@@ -1,5 +1,5 @@
 // A group's details (validated mockup B: settings list): the header (picture, name,
-// "N members · X online", description), then rows — Notifications (the chat header's
+// "N members ● X online", description), then rows — Notifications (the chat header's
 // bell, same setting), Members (opens the list; members only, others see the count),
 // Share in the community — and Report and Leave. Whoever manages the group (its active
 // creator, an app admin, as `can_manage_group`) also gets Edit and Delete (and, in the
@@ -26,11 +26,11 @@ import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../
 import type { CommunityTheme } from "../theme";
 import { Avatar } from "../components/Avatar";
 import { GroupFormSheet, GroupReviewNotice } from "../components/GroupFormSheet";
-import { OnlineLabel } from "../components/OnlineLabel";
+import { GroupStats } from "../components/OnlineLabel";
 import { ReportSheet, type ReportTarget } from "../components/ReportSheet";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { MessageMenu } from "../components/chat/MessageMenu";
-import { canManage, onlineLabel } from "../utils/groups";
+import { canManage } from "../utils/groups";
 import { isQueryLoading } from "../utils/query";
 import { ToggleRow } from "./ProfileEditSheet";
 
@@ -117,30 +117,14 @@ function Details({ groupId, onOpenMembers, onShare, onLeft, onBack }: GroupDetai
         <View style={styles.hero}>
           <Avatar
             userId={null}
+            groupId={group.id}
             name={group.name}
             url={group.imageUrl}
             size={80}
             placement="group"
           />
           <Text style={styles.name}>{group.name}</Text>
-          {/* Its own label: VoiceOver would read the dot of "● 3 online" as a black circle. */}
-          <Text
-            style={styles.stats}
-            accessibilityLabel={[
-              t("chat.members", { count: group.memberCount }),
-              onlineLabel(online, t),
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          >
-            {t("chat.members", { count: group.memberCount })}
-            {online > 0 && (
-              <>
-                {" · "}
-                <OnlineLabel count={online} />
-              </>
-            )}
-          </Text>
+          <GroupStats memberCount={group.memberCount} online={online} textStyle={styles.stats} />
           {!!group.description && <Text style={styles.description}>{group.description}</Text>}
         </View>
         <GroupReviewNotice group={group} />
@@ -312,7 +296,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     loader: { marginTop: theme.spacing(8) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       marginTop: theme.spacing(6),
@@ -331,15 +315,15 @@ function makeStyles(theme: CommunityTheme) {
       textAlign: "center",
       marginTop: theme.spacing(1.5),
     },
-    stats: { ...theme.typography.meta, color: theme.colors.textMuted },
+    stats: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     description: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
       textAlign: "center",
       marginTop: theme.spacing(1),
     },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       textAlign: "center",
       marginHorizontal: theme.spacing(4),

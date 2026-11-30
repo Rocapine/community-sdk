@@ -285,14 +285,14 @@ function makeStyles(theme: CommunityTheme) {
       ...noFocusRing,
     },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       textAlign: "center",
       marginHorizontal: theme.spacing(4),
       marginBottom: theme.spacing(2),
     },
     section: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       textTransform: "uppercase",
       letterSpacing: 0.6,
@@ -302,7 +302,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     loader: { marginVertical: theme.spacing(6) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       marginTop: theme.spacing(6),

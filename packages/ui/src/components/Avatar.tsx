@@ -38,6 +38,9 @@ export type AvatarPlacement =
 export type AvatarRenderProps = {
   /** The member's community id; null when unknown (e.g. the viewer before sign-in). */
   userId: string | null;
+  /** The group's id for a group's picture (`placement` "group"), null otherwise: a stable
+   * seed for a per-group look (a gradient by id, like members get by `userId`). */
+  groupId: string | null;
   name: string;
   url: string | null;
   size: number;
@@ -54,8 +57,8 @@ export type AvatarRenderProps = {
   online: boolean;
 };
 
-type AvatarProps = Omit<AvatarRenderProps, "admin" | "handle" | "badges" | "online"> &
-  Partial<Pick<AvatarRenderProps, "admin" | "handle" | "badges">> & {
+type AvatarProps = Omit<AvatarRenderProps, "admin" | "handle" | "badges" | "online" | "groupId"> &
+  Partial<Pick<AvatarRenderProps, "admin" | "handle" | "badges" | "groupId">> & {
     /** The surface behind the avatar, for the dot's ring; defaults to the page background. */
     ringColor?: string;
   };
@@ -66,13 +69,14 @@ export function Avatar({
   admin = false,
   handle = null,
   badges = NO_BADGES,
+  groupId = null,
   ringColor,
   ...rest
 }: AvatarProps): ReactElement {
   const render = useAvatarRenderer();
   const theme = useCommunityTheme();
   const online = useIsOnline(onlineLookupId(rest.placement, rest.userId));
-  const props: AvatarRenderProps = { ...rest, admin, handle, badges, online };
+  const props: AvatarRenderProps = { ...rest, groupId, admin, handle, badges, online };
   return (
     <View style={{ width: rest.size, height: rest.size }}>
       {render ? render(props) : <DefaultAvatar {...props} />}

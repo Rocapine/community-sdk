@@ -21,7 +21,7 @@ export function TypingLine({ userIds }: { userIds: string[] }) {
 function makeStyles(theme: CommunityTheme) {
   return StyleSheet.create({
     typing: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       paddingHorizontal: theme.spacing(4),
       // Its own band between the list and the composer: a bubble cut at the list's edge

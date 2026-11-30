@@ -155,10 +155,10 @@ function makeStyles(theme: CommunityTheme) {
     headerButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     headerText: { flex: 1 },
     title: { ...theme.typography.title, color: theme.colors.textPrimary },
-    subtitle: { ...theme.typography.caption, color: theme.colors.textMuted },
+    subtitle: { ...theme.typography.bodySmall, color: theme.colors.textMuted },
     loader: { marginTop: theme.spacing(8) },
     hint: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       marginHorizontal: theme.spacing(4),
       marginVertical: theme.spacing(2),
@@ -167,13 +167,13 @@ function makeStyles(theme: CommunityTheme) {
       backgroundColor: theme.colors.surfaceMuted,
     },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       paddingHorizontal: theme.spacing(6),
     },
     emptyList: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       textAlign: "center",
       paddingHorizontal: theme.spacing(6),
@@ -196,7 +196,7 @@ function makeStyles(theme: CommunityTheme) {
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textPrimary,
     },
-    preview: { ...theme.typography.meta, color: theme.colors.textSecondary },
-    time: { ...theme.typography.caption, color: theme.colors.textFaint },
+    preview: { ...theme.typography.bodySmall, color: theme.colors.textSecondary },
+    time: { ...theme.typography.meta, color: theme.colors.textFaint },
   });
 }

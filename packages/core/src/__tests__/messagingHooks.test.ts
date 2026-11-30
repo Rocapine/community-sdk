@@ -256,6 +256,39 @@ it("useMessagingBadge per messaging.badge", () => {
   expect(messagingBadge("all", 3, list, 2)).toEqual({ count: 7, dot: false });
 });
 
+it("a scoped badge counts only what its button opens", () => {
+  const conv = (kind: "dm" | "group", unread: number, notify: boolean): Conversation => ({
+    id: "x",
+    kind,
+    lastMessageAt: null,
+    lastMessage: null,
+    unread,
+    notify,
+    role: "member",
+    title: null,
+    imageUrl: null,
+    groupStatus: null,
+    peerId: null,
+    requestState: null,
+  });
+  const list = [conv("group", 3, true), conv("group", 2, false), conv("dm", 4, false)];
+  // A followed group's message never lights the DMs button, a DM never the groups one.
+  expect(messagingBadge("followed", 7, list, 1, "dms")).toEqual({ count: 5, dot: false });
+  expect(messagingBadge("followed", 7, list, 1, "groups")).toEqual({ count: 3, dot: false });
+  expect(messagingBadge("all", 7, list, 1, "groups")).toEqual({ count: 5, dot: false });
+  expect(messagingBadge("dot", 7, [conv("group", 3, true)], 0, "dms")).toEqual({
+    count: 0,
+    dot: false,
+  });
+  expect(messagingBadge("dot", 7, list, 0, "groups")).toEqual({ count: 0, dot: true });
+});
+
+it("a scoped badge reads the conversation list, and DM requests for the DMs button", () => {
+  const q = messagingBadgeQueries(dmsCfg(), "dms");
+  expect([q.followed.enabled, q.all.enabled, q.requests.enabled]).toEqual([false, true, true]);
+  expect(messagingBadgeQueries(dmsCfg(), "groups").requests.enabled).toBe(false);
+});
+
 it("dms alone turn the messaging queries on, not the groups ones", () => {
   const dms = resolveConfig({ ...base, modules: { ...mods, dms: {} } });
   expect(conversationsQueryOptions(dms).enabled).toBe(true);

@@ -3,6 +3,7 @@ import { pushCopy } from "./copy.ts";
 import {
   dmPushPayload,
   groupFieldsToModerate,
+  messageLikePayload,
   messageModerationInput,
   nextGroupState,
   readMessagingMode,
@@ -153,11 +154,11 @@ Deno.test("dmPushPayload: a message follows pushPreview, the sender as title", (
   assertEquals(dmPushPayload(fr, "message", "full", "Jean", null, true).body, "📷 Photo");
   assertEquals(dmPushPayload(fr, "message", "full", "Jean", " ", false), {
     title: "Jean",
-    body: "Jean t'a envoyé un message",
+    body: "T'a envoyé un message",
   });
   assertEquals(dmPushPayload(fr, "message", "sender", "Jean", "Secret", true), {
     title: "Jean",
-    body: "Jean t'a envoyé un message",
+    body: "T'a envoyé un message",
   });
   assertEquals(dmPushPayload(fr, "message", "none", "Jean", "Secret", true), {
     body: "Tu as un nouveau message",
@@ -165,6 +166,30 @@ Deno.test("dmPushPayload: a message follows pushPreview, the sender as title", (
   const long = dmPushPayload(fr, "message", "full", "Jean", "a".repeat(300), false).body;
   assertEquals(long.length, 120);
   assertEquals(long.endsWith("..."), true);
+});
+
+Deno.test("dmPushPayload: a reply to the recipient says so when the text isn't shown", () => {
+  const fr = pushCopy("fr-vous");
+  assertEquals(dmPushPayload(fr, "message", "sender", "Jean", "Secret", false, true), {
+    title: "Jean",
+    body: "A répondu à votre message",
+  });
+  // "full" shows the text itself; "none" stays neutral.
+  assertEquals(dmPushPayload(fr, "message", "full", "Jean", "Salut", false, true).body, "Salut");
+  assertEquals(dmPushPayload(fr, "message", "none", "Jean", "Salut", false, true).title, undefined);
+});
+
+Deno.test("messageLikePayload: group name or sender as title, nothing when neutral", () => {
+  const fr = pushCopy("fr-vous");
+  assertEquals(messageLikePayload(fr, false, "sender", "Jean", "Matin"), {
+    title: "Matin",
+    body: "Jean a aimé votre message",
+  });
+  assertEquals(messageLikePayload(fr, true, "full", "Jean", ""), {
+    title: "Jean",
+    body: "A aimé votre message",
+  });
+  assertEquals(messageLikePayload(fr, true, "none", "Jean", ""), null);
 });
 
 Deno.test("translationRefusal: the author is refused, whatever the cache holds", () => {

@@ -379,7 +379,13 @@ async function openAccount(cfg: ResolvedCommunityConfig): Promise<void> {
   // calling beside it is answered 429, and the session it then reads is the one to convert or
   // confirm, so no anonymous profile or minted session is left behind. Bounded: a hung one is
   // overridden below. It never rejects (ensureIdentity catches).
-  if (inFlight) await settledWithin(inFlight, BOOTSTRAP_WAIT_MS);
+  if (inFlight) {
+    await settledWithin(inFlight, BOOTSTRAP_WAIT_MS);
+    // That bootstrap may have opened this very account (a launch signed in already, with the
+    // host's sign-in callback beside it): nothing left to open.
+    const settled = (await client.auth.getSession()).data.session;
+    if (!adopting && accountCheck && accountHash(settled) === accountCheck.subjectHash) return;
+  }
   // Any bootstrap still running is stale from here on.
   const start = ++epoch;
   inFlight = null;

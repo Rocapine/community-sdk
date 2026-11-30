@@ -207,7 +207,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     searchText: { flex: 1, ...theme.typography.input, color: theme.colors.textFaint },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
       textAlign: "center",
       marginHorizontal: theme.spacing(4),
@@ -219,7 +219,7 @@ function makeStyles(theme: CommunityTheme) {
       marginRight: theme.spacing(4),
     },
     section: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       textTransform: "uppercase",
       letterSpacing: 0.6,
@@ -228,14 +228,14 @@ function makeStyles(theme: CommunityTheme) {
       marginBottom: theme.spacing(1),
     },
     seeAll: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.accent,
       marginTop: theme.spacing(4),
       marginBottom: theme.spacing(1),
     },
     loader: { marginVertical: theme.spacing(4) },
     empty: {
-      ...theme.typography.bodySmall,
+      ...theme.typography.body,
       color: theme.colors.textFaint,
       marginHorizontal: theme.spacing(4),
       marginVertical: theme.spacing(3),

@@ -21,7 +21,7 @@ export function DaySeparator({ day, today }: { day: string; today: string }) {
 function makeStyles(theme: CommunityTheme) {
   return StyleSheet.create({
     day: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textMuted,
       textAlign: "center",
       marginVertical: theme.spacing(3),

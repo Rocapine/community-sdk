@@ -59,10 +59,16 @@ describe("worklets in the built package", () => {
 
   it("the gesture helpers work as worklets", () => {
     const g = load(join("utils", "chatGestures.js")) as Record<string, (...a: never[]) => unknown>;
-    for (const f of ["swipeOffset", "swipeTriggered", "startsAtEdge", "hitsControl"])
+    for (const f of [
+      "swipeOffset",
+      "swipeTriggered",
+      "swipeReleaseReplies",
+      "startsAtEdge",
+      "hitsControl",
+    ])
       expect(typeof g[f], f).toBe("function");
-    expect(g.swipeOffset!(20 as never)).toBe(10);
-    expect(g.SWIPE_ARMED_OFFSET).toBe(32);
+    expect(g.swipeOffset!(20 as never)).toBe(15);
+    expect(g.SWIPE_ARMED_OFFSET).toBe(48);
     expect(g.startsAtEdge!(0 as never)).toBe(true);
   });
 });

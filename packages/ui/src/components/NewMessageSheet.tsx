@@ -133,7 +133,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     loader: { marginTop: theme.spacing(6) },
     empty: {
-      ...theme.typography.meta,
+      ...theme.typography.body,
       color: theme.colors.textMuted,
       textAlign: "center",
       marginTop: theme.spacing(6),
@@ -146,7 +146,7 @@ function makeStyles(theme: CommunityTheme) {
     },
     pressed: { opacity: 0.6 },
     name: {
-      ...theme.typography.body,
+      ...theme.typography.label,
       flex: 1,
       color: theme.colors.textPrimary,
     },

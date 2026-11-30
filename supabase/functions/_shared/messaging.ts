@@ -83,12 +83,34 @@ export function dmPushPayload(
   sender: string,
   body: string | null,
   hasImage: boolean,
+  reply = false,
 ): { title?: string; body: string } {
   if (kind !== "message") return { body: copy.text("message.request") };
   if (preview === "none") return { body: copy.text("message.neutral") };
   const text = preview === "full" ? body?.trim() || (hasImage ? copy.text("photo") : "") : "";
-  if (!text) return { title: sender, body: copy.text("message.dmBody", { sender }) };
+  if (!text)
+    return {
+      title: sender,
+      body: copy.text(reply ? "message.dmReply" : "message.dmBody", { sender }),
+    };
   return { title: sender, body: text.length > 120 ? `${text.slice(0, 117)}...` : text };
+}
+
+// A like on one of the recipient's messages (notify-message-like): in a group, "Sender
+// liked your message" under the group's name; in a DM, "Liked your message" under the
+// sender's name. Null with pushPreview "none": a neutral like push says nothing worth
+// waking a phone for.
+export function messageLikePayload(
+  copy: ReturnType<typeof pushCopy>,
+  isDm: boolean,
+  preview: string,
+  sender: string,
+  groupName: string,
+): { title: string; body: string } | null {
+  if (preview === "none") return null;
+  return isDm
+    ? { title: sender, body: copy.text("message.dmLike", { sender }) }
+    : { title: groupName, body: copy.text("message.groupLike", { sender }) };
 }
 
 // The text the AI reads: none in 'reportOnly' (an image is still checked) or for an

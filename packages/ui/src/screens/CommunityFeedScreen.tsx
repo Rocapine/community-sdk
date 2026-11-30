@@ -372,21 +372,35 @@ export function CommunityFeedScreen({
   };
   const toListTop = (animated: boolean) =>
     listRef.current?.scrollToOffset({ offset: insetsTop ? -topH.value : 0, animated });
+  // Only a drag or its fling moves the bars: the scroll events iOS sends on its own (the top
+  // inset applied at layout, the jump to the first post, a reflow once posts arrive) left them
+  // hidden over a feed nobody had scrolled.
+  const userScrolling = useSharedValue(false);
   const onListScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       const y = e.contentOffset.y + (insetsTop ? topH.value : 0);
       const dy = y - lastY.value;
       lastY.value = y;
-      hidden.value = y <= 0 ? 0 : Math.min(Math.max(hidden.value + dy, 0), maxHide(topH.value));
+      if (y <= 0) hidden.value = 0;
+      else if (userScrolling.value)
+        hidden.value = Math.min(Math.max(hidden.value + dy, 0), maxHide(topH.value));
+    },
+    onBeginDrag: () => {
+      userScrolling.value = true;
+    },
+    onMomentumBegin: () => {
+      userScrolling.value = true;
     },
     // Never left half-shown: settle once the finger lifts without a fling,
     // or once the fling stops.
     onEndDrag: (e) => {
       if (Math.abs(e.velocity?.y ?? 0) > 0.1) return;
+      userScrolling.value = false;
       const max = maxHide(topH.value);
       hidden.value = withTiming(hidden.value > max / 2 ? max : 0, { duration: 180 });
     },
     onMomentumEnd: () => {
+      userScrolling.value = false;
       const max = maxHide(topH.value);
       hidden.value = withTiming(hidden.value > max / 2 ? max : 0, { duration: 180 });
     },
@@ -1077,7 +1091,7 @@ function MessagesButton({
   const t = useT();
   const icons = useCommunityIcons();
   const styles = useThemedStyles(makeStyles);
-  const badge = useMessagingBadge();
+  const badge = useMessagingBadge(kind);
   const Icon = kind === "groups" ? icons.groups : icons.messages;
   const label = t(
     kind === "groups" ? "groups.home.groups" : kind === "dms" ? "a11y.dms" : "messages.title",
@@ -1226,6 +1240,7 @@ function makeStyles(theme: CommunityTheme) {
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textInverse,
+      fontVariant: ["tabular-nums"],
     },
     segments: { marginTop: theme.spacing(1), marginBottom: theme.spacing(2.5) },
     switchRow: {

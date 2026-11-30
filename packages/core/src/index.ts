@@ -309,7 +309,12 @@ export {
   useSetAcceptsDms,
   useStartDm,
 } from "./messaging-hooks";
-export type { DmSource, MessagesData, SendMessageContext } from "./messaging-hooks";
+export type {
+  DmSource,
+  MessagesData,
+  MessagingBadgeScope,
+  SendMessageContext,
+} from "./messaging-hooks";
 export { sendTyping, subscribeConversation } from "./realtime";
 export type { ConversationHandlers } from "./realtime";
 

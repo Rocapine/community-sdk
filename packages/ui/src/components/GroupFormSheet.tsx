@@ -196,9 +196,6 @@ export function GroupFormSheet({
                 </View>
               )}
             </PressableScale>
-            <Text style={styles.imageLabel}>
-              {t(shownImage ? "groups.form.changeImage" : "groups.form.addImage")}
-            </Text>
             {rejected("image")}
           </View>
         )}
@@ -344,9 +341,8 @@ function makeStyles(theme: CommunityTheme) {
       justifyContent: "center",
     },
     imagePlus: { ...theme.typography.display, color: theme.colors.accent },
-    imageLabel: { ...theme.typography.caption, color: theme.colors.textMuted },
     label: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.medium,
       fontWeight: theme.fontWeights.medium,
       color: theme.colors.textMuted,
@@ -356,15 +352,19 @@ function makeStyles(theme: CommunityTheme) {
     input: { ...input, ...noFocusRing },
     area: { ...input, minHeight: 110, textAlignVertical: "top", ...noFocusRingMultiline },
     counter: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       color: theme.colors.textFaint,
       textAlign: "right",
       marginTop: theme.spacing(1),
     },
-    error: { ...theme.typography.caption, color: theme.colors.danger, marginTop: theme.spacing(1) },
+    error: {
+      ...theme.typography.bodySmall,
+      color: theme.colors.danger,
+      marginTop: theme.spacing(1),
+    },
     center: { textAlign: "center", marginTop: theme.spacing(3) },
     note: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       color: theme.colors.textMuted,
       textAlign: "center",
       marginTop: theme.spacing(5),
@@ -386,12 +386,12 @@ function makeStyles(theme: CommunityTheme) {
       paddingVertical: theme.spacing(1),
     },
     chipLabel: {
-      ...theme.typography.caption,
+      ...theme.typography.meta,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textSecondary,
     },
-    noticeText: { ...theme.typography.meta, color: theme.colors.textSecondary },
+    noticeText: { ...theme.typography.bodySmall, color: theme.colors.textSecondary },
     dangerText: { color: theme.colors.danger },
     noticeButton: {
       backgroundColor: theme.colors.accent,
@@ -400,7 +400,7 @@ function makeStyles(theme: CommunityTheme) {
       paddingVertical: theme.spacing(2),
     },
     noticeButtonLabel: {
-      ...theme.typography.meta,
+      ...theme.typography.bodySmall,
       fontFamily: theme.fonts.bold,
       fontWeight: theme.fontWeights.bold,
       color: theme.colors.textInverse,

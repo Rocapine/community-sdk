@@ -106,6 +106,16 @@ export const defaultIcons: CommunityIconSet = {
   close: fromSymbols("close", { ios: "xmark", material: "close" }),
   send: fromSymbols("send", { ios: "paperplane", iosFill: "paperplane.fill", material: "send" }),
   bell: fromSymbols("bell", { ios: "bell", iosFill: "bell.fill", material: "notifications" }),
+  notificationsOn: fromSymbols("notificationsOn", {
+    ios: "bell.and.waves.left.and.right",
+    iosFill: "bell.and.waves.left.and.right.fill",
+    material: "notifications_active",
+  }),
+  notificationsOff: fromSymbols("notificationsOff", {
+    ios: "bell.slash",
+    iosFill: "bell.slash.fill",
+    material: "notifications_off",
+  }),
   search: fromSymbols("search", { ios: "magnifyingglass", material: "search" }),
   adminSeal: fromSymbols("adminSeal", {
     ios: "checkmark.seal.fill",
