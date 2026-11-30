@@ -42,12 +42,13 @@ export function QuoteBlock({
 
 function makeStyles(theme: CommunityTheme) {
   return StyleSheet.create({
+    // A straight bar on the left: only the right corners are rounded.
     quote: {
       borderLeftWidth: 3,
-      borderRadius: theme.radius.sm,
-      paddingVertical: theme.spacing(1),
+      borderTopRightRadius: theme.radius.sm,
+      borderBottomRightRadius: theme.radius.sm,
+      paddingVertical: theme.spacing(1.5),
       paddingHorizontal: theme.spacing(2),
-      marginBottom: theme.spacing(1.25),
       overflow: "hidden",
     },
     tint: { opacity: 0.12 },

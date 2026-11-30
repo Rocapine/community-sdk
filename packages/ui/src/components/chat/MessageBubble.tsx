@@ -367,7 +367,10 @@ export const MessageBubble = memo(function MessageBubble({
         ) : (
           <>
             {m.replyTo && (
-              <View onLayout={measure(quoteRect)}>
+              <View
+                onLayout={measure(quoteRect)}
+                style={[styles.quote, showName && first && author && styles.quoteAfterName]}
+              >
                 <QuoteBlock
                   replyTo={m.replyTo}
                   color={textColor}
@@ -631,6 +634,10 @@ function makeStyles(theme: CommunityTheme) {
       marginBottom: theme.spacing(0.5),
     },
     body: { ...theme.typography.body },
+    // The quote sits the same distance (8pt) from the bubble's top, sides and the text
+    // under it; after the author's name, the same distance from the name.
+    quote: { marginHorizontal: -theme.spacing(1), marginBottom: theme.spacing(2) },
+    quoteAfterName: { marginTop: theme.spacing(1.5) },
     deleted: { fontStyle: "italic", opacity: 0.6 },
     meta: {
       ...theme.typography.caption,
