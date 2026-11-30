@@ -132,7 +132,11 @@ Deno.test("pushCopy: DM copy, every UI locale", () => {
     const copy = pushCopy(locale);
     const body = copy.text("message.dmBody", { sender: "Jean" });
     const request = copy.text("message.request");
+    const reply = copy.text("message.groupReply", { sender: "Jean" });
     assertEquals(body.includes("Jean"), true, locale);
+    assertEquals(reply.includes("Jean"), true, locale);
+    if (locale !== "en")
+      assertEquals(reply !== en.text("message.groupReply", { sender: "Jean" }), true, locale);
     assertEquals(request.length > 0 && !request.includes("{"), true, locale);
     if (locale !== "en") {
       assertEquals(body !== en.text("message.dmBody", { sender: "Jean" }), true, locale);
@@ -155,4 +159,23 @@ Deno.test("groupMessageBody: no text leaves with sender or none", () => {
   const long = groupMessageBody(fr, "full", "Jean", "a".repeat(300), false);
   assertEquals(long.length, 120);
   assertEquals(long.startsWith("Jean: aaa"), true);
+});
+
+Deno.test("groupMessageBody: a reply to the recipient says so, per pushPreview", () => {
+  const fr = pushCopy("fr");
+  assertEquals(
+    groupMessageBody(fr, "full", "Jean", "Salut", false, true),
+    "Jean t'a répondu: Salut",
+  );
+  assertEquals(groupMessageBody(fr, "sender", "Jean", "Secret", false, true), "Jean t'a répondu");
+  assertEquals(groupMessageBody(fr, "full", "Jean", null, false, true), "Jean t'a répondu");
+  // Neutral pushes never name anyone, a reply included.
+  assertEquals(
+    groupMessageBody(fr, "none", "Jean", "Secret", false, true),
+    "Tu as un nouveau message",
+  );
+  assertEquals(
+    groupMessageBody(pushCopy("en"), "full", "Ann", "Hi", false, true),
+    "Ann replied to you: Hi",
+  );
 });

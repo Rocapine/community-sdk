@@ -5,7 +5,7 @@
 // the message itself (messages.pushed_at), so a message pushes at most once, edits
 // included. Never the author or a member blocked either way.
 //  - Group: members who follow the group and have notify_group_messages on; title = the
-//    group's name.
+//    group's name. The author of the message it replies to reads "X replied to you".
 //  - DM: the other member (DMs are always followed) with notify_dms on, never a declined
 //    request nor a message before their visible_from. A request pushes once, on its first
 //    message, neutral (dmPushPayload); an accepted DM like a group, the sender as title.
@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
 
   const { data: message } = await supabase
     .from("messages")
-    .select("id, conversation_id, author_id, body, image_path, status, moderated_at")
+    .select("id, conversation_id, author_id, body, image_path, status, moderated_at, reply_to_id")
     .eq("id", record.id)
     .maybeSingle();
   if (!message || message.status !== "visible" || !message.moderated_at) {
@@ -79,13 +79,18 @@ Deno.serve(async (req) => {
   }[];
   if (recipients.length === 0) return new Response("ok: 0 recipient(s)");
 
-  const [{ data: settings }, { data: author }, { data: translations }] = await Promise.all([
-    supabase.from("messaging_settings").select("settings").eq("id", 1).maybeSingle(),
-    supabase.from("profiles").select("username").eq("id", message.author_id).maybeSingle(),
-    isDm
-      ? Promise.resolve({ data: [] })
-      : supabase.from("group_translations").select("locale, name").eq("group_id", conversationId),
-  ]);
+  const [{ data: settings }, { data: author }, { data: translations }, { data: repliedTo }] =
+    await Promise.all([
+      supabase.from("messaging_settings").select("settings").eq("id", 1).maybeSingle(),
+      supabase.from("profiles").select("username").eq("id", message.author_id).maybeSingle(),
+      isDm
+        ? Promise.resolve({ data: [] })
+        : supabase.from("group_translations").select("locale, name").eq("group_id", conversationId),
+      // In a DM every message is to the recipient already.
+      !isDm && message.reply_to_id
+        ? supabase.from("messages").select("author_id").eq("id", message.reply_to_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
   const preview: string = settings?.settings?.pushPreview ?? "full";
   const names = new Map(
     ((translations ?? []) as { locale: string; name: string | null }[])
@@ -123,7 +128,8 @@ Deno.serve(async (req) => {
     } else {
       const target = resolveTargetLocale(locale, [...names.keys()]);
       title = (target && names.get(target)) || group?.name || "";
-      body = groupMessageBody(copy, preview, sender, message.body, hasImage);
+      const reply = repliedTo?.author_id === user_id;
+      body = groupMessageBody(copy, preview, sender, message.body, hasImage, reply);
     }
     for (const to of tokens) {
       messages.push({

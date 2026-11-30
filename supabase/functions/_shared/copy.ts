@@ -16,7 +16,7 @@
 //   }'
 //
 // Placeholders: `{name}` (actor display name), `{sender}` (a message's author, in
-// message.groupBody and message.dmBody) and `{count}` (the number of
+// message.groupBody, message.groupReply and message.dmBody) and `{count}` (the number of
 // OTHER people in a coalesced push). A `*.many` value is either a string or a
 // `{ one, few, many, other }` object picked by the CLDR plural category of
 // `{count}` for the recipient's locale (Polish needs all three; Ukrainian,
@@ -41,6 +41,7 @@ export type PushCopyKey =
   | "reaction.many"
   | "photo"
   | "message.groupBody"
+  | "message.groupReply"
   | "message.neutral"
   | "message.dmBody"
   | "message.request";
@@ -50,6 +51,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Someone",
     photo: "📷 Photo",
     "message.groupBody": "{sender} sent a message",
+    "message.groupReply": "{sender} replied to you",
     "message.neutral": "You have a new message",
     "message.dmBody": "{sender} sent you a message",
     "message.request": "You have a new message request",
@@ -70,6 +72,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Alguém",
     photo: "📷 Foto",
     "message.groupBody": "{sender} enviou uma mensagem",
+    "message.groupReply": "{sender} respondeu-te",
     "message.neutral": "Tens uma nova mensagem",
     "message.dmBody": "{sender} enviou-te uma mensagem",
     "message.request": "Tens um novo pedido de mensagem",
@@ -90,6 +93,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Alguém",
     photo: "📷 Foto",
     "message.groupBody": "{sender} enviou uma mensagem",
+    "message.groupReply": "{sender} te respondeu",
     "message.neutral": "Você tem uma nova mensagem",
     "message.dmBody": "{sender} te enviou uma mensagem",
     "message.request": "Você tem uma nova solicitação de mensagem",
@@ -110,6 +114,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Alguien",
     photo: "📷 Foto",
     "message.groupBody": "{sender} ha enviado un mensaje",
+    "message.groupReply": "{sender} te ha respondido",
     "message.neutral": "Tienes un mensaje nuevo",
     "message.dmBody": "{sender} te ha enviado un mensaje",
     "message.request": "Tienes una nueva solicitud de mensaje",
@@ -130,6 +135,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Alguien",
     photo: "📷 Foto",
     "message.groupBody": "{sender} envió un mensaje",
+    "message.groupReply": "{sender} te respondió",
     "message.neutral": "Tienes un mensaje nuevo",
     "message.dmBody": "{sender} te envió un mensaje",
     "message.request": "Tienes una nueva solicitud de mensaje",
@@ -150,6 +156,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Qualcuno",
     photo: "📷 Foto",
     "message.groupBody": "{sender} ha inviato un messaggio",
+    "message.groupReply": "{sender} ti ha risposto",
     "message.neutral": "Hai un nuovo messaggio",
     "message.dmBody": "{sender} ti ha inviato un messaggio",
     "message.request": "Hai una nuova richiesta di messaggio",
@@ -170,6 +177,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Ktoś",
     photo: "📷 Zdjęcie",
     "message.groupBody": "{sender} wysłał(a) wiadomość",
+    "message.groupReply": "{sender} odpowiedział(a) ci",
     "message.neutral": "Masz nową wiadomość",
     "message.dmBody": "{sender} wysłał(a) ci wiadomość",
     "message.request": "Masz nową prośbę o wiadomość",
@@ -192,6 +200,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Quelqu'un",
     photo: "📷 Photo",
     "message.groupBody": "{sender} a envoyé un message",
+    "message.groupReply": "{sender} t'a répondu",
     "message.neutral": "Tu as un nouveau message",
     "message.dmBody": "{sender} t'a envoyé un message",
     "message.request": "Tu as une nouvelle demande de message",
@@ -212,6 +221,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Jemand",
     photo: "📷 Foto",
     "message.groupBody": "{sender} hat eine Nachricht gesendet",
+    "message.groupReply": "{sender} hat dir geantwortet",
     "message.neutral": "Du hast eine neue Nachricht",
     "message.dmBody": "{sender} hat dir eine Nachricht gesendet",
     "message.request": "Du hast eine neue Nachrichtenanfrage",
@@ -232,6 +242,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Quelqu'un",
     photo: "📷 Photo",
     "message.groupBody": "{sender} a envoyé un message",
+    "message.groupReply": "{sender} vous a répondu",
     "message.neutral": "Vous avez un nouveau message",
     "message.dmBody": "{sender} vous a envoyé un message",
     "message.request": "Vous avez une nouvelle demande de message",
@@ -252,6 +263,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "누군가",
     photo: "📷 사진",
     "message.groupBody": "{sender}님이 메시지를 보냈어요",
+    "message.groupReply": "{sender}님이 회원님에게 답장했어요",
     "message.neutral": "새 메시지가 있어요",
     "message.dmBody": "{sender}님이 회원님에게 메시지를 보냈어요",
     "message.request": "새 메시지 요청이 있어요",
@@ -272,6 +284,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Cineva",
     photo: "📷 Fotografie",
     "message.groupBody": "{sender} a trimis un mesaj",
+    "message.groupReply": "{sender} ți-a răspuns",
     "message.neutral": "Ai un mesaj nou",
     "message.dmBody": "{sender} ți-a trimis un mesaj",
     "message.request": "Ai o nouă cerere de mesaj",
@@ -294,6 +307,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Хтось",
     photo: "📷 Фото",
     "message.groupBody": "{sender} надіслав(ла) повідомлення",
+    "message.groupReply": "{sender} відповів(ла) тобі",
     "message.neutral": "У тебе нове повідомлення",
     "message.dmBody": "{sender} надіслав(ла) тобі повідомлення",
     "message.request": "У тебе новий запит на повідомлення",
@@ -316,6 +330,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Iemand",
     photo: "📷 Foto",
     "message.groupBody": "{sender} heeft een bericht gestuurd",
+    "message.groupReply": "{sender} heeft je geantwoord",
     "message.neutral": "Je hebt een nieuw bericht",
     "message.dmBody": "{sender} heeft je een bericht gestuurd",
     "message.request": "Je hebt een nieuw berichtverzoek",
@@ -336,6 +351,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Кто-то",
     photo: "📷 Фото",
     "message.groupBody": "{sender} отправил(а) сообщение",
+    "message.groupReply": "{sender} ответил(а) тебе",
     "message.neutral": "У тебя новое сообщение",
     "message.dmBody": "{sender} отправил(а) тебе сообщение",
     "message.request": "У тебя новый запрос на сообщение",
@@ -358,6 +374,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Κάποιος",
     photo: "📷 Φωτογραφία",
     "message.groupBody": "{sender} έστειλε ένα μήνυμα",
+    "message.groupReply": "{sender} σού απάντησε",
     "message.neutral": "Έχεις ένα νέο μήνυμα",
     "message.dmBody": "{sender} σού έστειλε ένα μήνυμα",
     "message.request": "Έχεις ένα νέο αίτημα μηνύματος",
@@ -378,6 +395,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Valaki",
     photo: "📷 Fotó",
     "message.groupBody": "{sender} üzenetet küldött",
+    "message.groupReply": "{sender} válaszolt neked",
     "message.neutral": "Új üzeneted érkezett",
     "message.dmBody": "{sender} üzenetet küldött neked",
     "message.request": "Új üzenetkérésed érkezett",
@@ -398,6 +416,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Någon",
     photo: "📷 Foto",
     "message.groupBody": "{sender} skickade ett meddelande",
+    "message.groupReply": "{sender} svarade dig",
     "message.neutral": "Du har ett nytt meddelande",
     "message.dmBody": "{sender} skickade ett meddelande till dig",
     "message.request": "Du har en ny meddelandeförfrågan",
@@ -418,6 +437,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Noen",
     photo: "📷 Bilde",
     "message.groupBody": "{sender} sendte en melding",
+    "message.groupReply": "{sender} svarte deg",
     "message.neutral": "Du har en ny melding",
     "message.dmBody": "{sender} sendte deg en melding",
     "message.request": "Du har en ny meldingsforespørsel",
@@ -438,6 +458,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Nogen",
     photo: "📷 Foto",
     "message.groupBody": "{sender} sendte en besked",
+    "message.groupReply": "{sender} svarede dig",
     "message.neutral": "Du har en ny besked",
     "message.dmBody": "{sender} sendte dig en besked",
     "message.request": "Du har en ny beskedanmodning",
@@ -458,6 +479,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Netko",
     photo: "📷 Fotografija",
     "message.groupBody": "{sender} je poslao/la poruku",
+    "message.groupReply": "{sender} ti je odgovorio/la",
     "message.neutral": "Imaš novu poruku",
     "message.dmBody": "{sender} ti je poslao/la poruku",
     "message.request": "Imaš novi zahtjev za poruku",
@@ -480,6 +502,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Niekto",
     photo: "📷 Fotka",
     "message.groupBody": "{sender} poslal(a) správu",
+    "message.groupReply": "{sender} ti odpovedal(a)",
     "message.neutral": "Máš novú správu",
     "message.dmBody": "{sender} ti poslal(a) správu",
     "message.request": "Máš novú žiadosť o správu",
@@ -502,6 +525,7 @@ const BUILTIN: Record<string, LocaleCopy> = {
     fallbackName: "Někdo",
     photo: "📷 Fotka",
     "message.groupBody": "{sender} poslal(a) zprávu",
+    "message.groupReply": "{sender} ti odpověděl(a)",
     "message.neutral": "Máš novou zprávu",
     "message.dmBody": "{sender} ti poslal(a) zprávu",
     "message.request": "Máš novou žádost o zprávu",
@@ -608,18 +632,22 @@ export function excerptOrPhoto(content: string, photo: string): string {
 }
 
 /** A group message push body per `pushPreview`: `none` never names anyone, `sender`
- * names the author only, `full` is "Sender: text" (120 chars, "📷 Photo" for an image). */
+ * names the author only, `full` is "Sender: text" (120 chars, "📷 Photo" for an image).
+ * `reply`: the message answers one of the recipient's, so it reads "Sender replied to
+ * you" (and "Sender replied to you: text" in full). */
 export function groupMessageBody(
   copy: ReturnType<typeof pushCopy>,
   preview: string,
   sender: string,
   body: string | null,
   hasImage: boolean,
+  reply = false,
 ): string {
   if (preview === "none") return copy.text("message.neutral");
+  const lead = reply ? copy.text("message.groupReply", { sender }) : sender;
   const text = preview === "full" ? body?.trim() || (hasImage ? copy.text("photo") : "") : "";
-  if (!text) return copy.text("message.groupBody", { sender });
-  const line = `${sender}: ${text}`;
+  if (!text) return reply ? lead : copy.text("message.groupBody", { sender });
+  const line = `${lead}: ${text}`;
   return line.length > 120 ? `${line.slice(0, 117)}...` : line;
 }
 
