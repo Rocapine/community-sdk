@@ -523,31 +523,33 @@ describe("host transitions during a running account check", () => {
     expect(await ensureIdentity(cfg)).toBe("fresh-anon-uid");
   });
 
-  it("a sign-in to another account during the check wins: the device ends on it", async () => {
+  it("a switch to another account during the check (sign-out, then sign-in) ends on it", async () => {
     const d = deferredFirst(
       { data: opened(HASH_A), error: null },
       { data: opened(HASH_B), error: null },
     );
     const f = fakeClient(null, d.answer);
-    const cfg = resolveConfig(config(f.client, { getAccountProof: async () => proof }));
+    let signedIn = true;
+    const cfg = resolveConfig(
+      config(f.client, { getAccountProof: async () => (signedIn ? proof : null) }),
+    );
     const pending = ensureIdentity(cfg);
     await flush();
+    signedIn = false;
+    await accountSignedOut(cfg);
+    signedIn = true;
     const signingIn = accountSignedIn(cfg);
     await flush();
     d.release();
     await signingIn;
-    // The check finishes first, then the sign-in switches from its session to the new account.
-    expect(await pending).toBe("a-uid");
-    expect(f.setSessions).toEqual([
-      { access_token: "new-a-at", refresh_token: "new-a-rt" },
-      { access_token: "new-b-at", refresh_token: "new-b-rt" },
-    ]);
-    expect(f.invokes[1].headers).toEqual({ Authorization: "Bearer a-at" });
+    // The check's late session is dropped; the sign-in opens the new account.
+    expect(await pending).toBeNull();
+    expect(f.setSessions).toEqual([{ access_token: "new-b-at", refresh_token: "new-b-rt" }]);
     expect(await ensureIdentity(cfg)).toBe("b-uid");
     expect(f.invokes).toHaveLength(2);
   });
 
-  it("a sign-in during a check opening the same account waits for it: nothing minted twice", async () => {
+  it("a sign-in during a check opening the same account waits for it and calls nothing more", async () => {
     const d = deferredFirst(
       { data: opened(HASH_A), error: null },
       { data: { profile_id: "a-uid", subject_hash: HASH_A }, error: null },
@@ -562,12 +564,10 @@ describe("host transitions during a running account check", () => {
     d.release();
     await signingIn;
     expect(await pending).toBe("a-uid");
-    // The second call carries the session the check opened: account-session confirms it,
-    // before its rate limit, and mints nothing.
-    expect(f.invokes[1].headers).toEqual({ Authorization: "Bearer a-at" });
+    // The check opened this account: the sign-in has nothing left to do (one call, not two).
     expect(f.setSessions).toEqual([{ access_token: "new-a-at", refresh_token: "new-a-rt" }]);
     expect(await ensureIdentity(cfg)).toBe("a-uid");
-    expect(f.invokes).toHaveLength(2);
+    expect(f.invokes).toHaveLength(1);
   });
 
   it("an ensureIdentity during accountSignedIn waits for it instead of calling account-session", async () => {
@@ -674,26 +674,27 @@ describe("host transitions during a running account check", () => {
     expect(getAccountProof.mock.calls.length).toBe(proofCalls + 1);
   });
 
-  it("a sign-in to another account while the session is being applied ends on it", async () => {
+  it("a switch to another account while the session is being applied ends on it", async () => {
     let calls = 0;
+    let signedIn = true;
     const f = fakeClient(null, () => {
       calls += 1;
       return { data: opened(calls === 1 ? HASH_A : HASH_B), error: null };
     });
     const release = holdFirstSetSession(f.client);
-    const cfg = resolveConfig(config(f.client, { getAccountProof: async () => proof }));
+    const cfg = resolveConfig(
+      config(f.client, { getAccountProof: async () => (signedIn ? proof : null) }),
+    );
     const pending = ensureIdentity(cfg);
     await flush();
-    const signingIn = accountSignedIn(cfg);
+    signedIn = false;
+    const signingOut = accountSignedOut(cfg);
     await flush();
     release();
-    await signingIn;
-    // The check lands first (its answer was right when it started), then the sign-in switches.
-    expect(await pending).toBe("a-uid");
-    expect(f.setSessions).toEqual([
-      { access_token: "new-a-at", refresh_token: "new-a-rt" },
-      { access_token: "new-b-at", refresh_token: "new-b-rt" },
-    ]);
+    await signingOut;
+    signedIn = true;
+    await accountSignedIn(cfg);
+    expect(await pending).toBeNull();
     expect(await ensureIdentity(cfg)).toBe("b-uid");
     expect(f.invokes).toHaveLength(2);
   });
