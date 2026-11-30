@@ -3,17 +3,18 @@
 -- your message" in a group, "Liked your message" in a DM. Push only: no inbox row, no
 -- badge change (a like is not an unread message).
 --
--- Who gets it: the message's author, when the liker is someone else, neither blocked
--- the other, the author is an active member, and the conversation's own switch is on
--- (a group: its bell and push_tokens.notify_group_messages; a DM: push_tokens.notify_dms).
--- Each like pushes at most once (message_likes.pushed_at, also set when nobody is
--- pushed), and a message's likes push at most once a minute: a like within 60 s of the
--- last pushed one on the same message is claimed silently.
+-- Who gets it: the message's author, when the liker is someone else, the like still
+-- exists, neither blocked the other, the author is an active member, and the
+-- conversation's own switch is on (a group: its bell and push_tokens.notify_group_messages;
+-- a DM: push_tokens.notify_dms). A message's likes push at most once a minute, whoever
+-- likes it: messages.like_pushed_at holds the last one. It lives on the message, so
+-- unliking and liking again doesn't reset it, and the update locks the message's row, so
+-- two likes at the same moment push once. A like inside the minute pushes nobody.
 --
 -- Needs the push module, like messaging/002: a host that adds `push` after `messaging`
 -- re-runs this file too. Idempotent.
 
-alter table public.message_likes add column if not exists pushed_at timestamptz;
+alter table public.messages add column if not exists like_pushed_at timestamptz;
 
 do $do$
 begin
@@ -27,13 +28,11 @@ begin
   language sql volatile security definer set search_path = public
   as $fn$
     with l as (
-      update message_likes ml set pushed_at = now()
-      from messages m
-      where ml.message_id = p_message and ml.user_id = p_liker and ml.pushed_at is null
-        and m.id = ml.message_id and m.status = 'visible' and m.author_id <> ml.user_id
-        and not exists (
-          select 1 from message_likes o
-          where o.message_id = p_message and o.pushed_at > now() - interval '60 seconds')
+      update messages m set like_pushed_at = now()
+      where m.id = p_message and m.status = 'visible' and m.author_id <> p_liker
+        and (m.like_pushed_at is null or m.like_pushed_at < now() - interval '60 seconds')
+        and exists (
+          select 1 from message_likes ml where ml.message_id = m.id and ml.user_id = p_liker)
       returning m.author_id, m.conversation_id
     )
     select l.author_id, p.locale, c.kind, l.conversation_id
@@ -62,7 +61,7 @@ begin
   create or replace function public.notify_message_like_webhook()
   returns trigger language plpgsql security definer set search_path = public as $fn$
   begin
-    -- The ids only: notify-message re-reads the like.
+    -- The ids only: notify-message re-reads the like and the message.
     perform public.community_call_function('notify-message',
       jsonb_build_object('like',
         jsonb_build_object('message_id', new.message_id, 'user_id', new.user_id)));

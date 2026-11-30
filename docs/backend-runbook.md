@@ -600,7 +600,7 @@ supabase functions deploy
   message" under the sender's name in a DM): push only, no inbox row, no badge change.
   Same switches as the conversation's messages (a group's bell and
   `notify_group_messages`, a DM's `notify_dms`), nothing with `pushPreview: "none"`,
-  each like once and a message's likes at most once a minute. Like `002`, it needs push
+  a message's likes at most once a minute (unliking doesn't reset it). Like `002`, it needs push
   installed first (re-run it after adding push), and goes in before `notify-message` is
   redeployed.
 - **Functions.** No new secret: `OPENAI_API_KEY` moderates messages and groups, the
