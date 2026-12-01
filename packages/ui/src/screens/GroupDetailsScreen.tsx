@@ -32,6 +32,7 @@ import { ScreenBackground } from "../components/ScreenBackground";
 import { MessageMenu } from "../components/chat/MessageMenu";
 import { canManage } from "../utils/groups";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 import { ToggleRow } from "./ProfileEditSheet";
 
 export type GroupDetailsScreenProps = {
@@ -42,7 +43,7 @@ export type GroupDetailsScreenProps = {
   /** I left or deleted the group: leave the screen (and the conversation under it). */
   onLeft(): void;
   onBack(): void;
-};
+} & ScreenHeaderProps;
 
 export function GroupDetailsScreen(props: GroupDetailsScreenProps) {
   const cfg = useCommunityConfig();
@@ -50,7 +51,8 @@ export function GroupDetailsScreen(props: GroupDetailsScreenProps) {
   return <Details {...props} />;
 }
 
-function Details({ groupId, onOpenMembers, onShare, onLeft, onBack }: GroupDetailsScreenProps) {
+function Details(props: GroupDetailsScreenProps) {
+  const { groupId, onOpenMembers, onShare, onLeft, onBack } = props;
   const cfg = useCommunityConfig();
   const t = useT();
   const theme = useCommunityTheme();
@@ -73,7 +75,8 @@ function Details({ groupId, onOpenMembers, onShare, onLeft, onBack }: GroupDetai
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const failed = () => setError(t("groups.error.generic"));
 
-  const header = (
+  const hostHeader = useScreenHeader(props, { title: t("groups.details.title"), actions: [] });
+  const header = hostHeader ? null : (
     <View style={styles.header}>
       <Pressable
         onPress={onBack}

@@ -25,12 +25,13 @@ import type { CommunityTheme } from "../theme";
 import { Avatar } from "../components/Avatar";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 import { formatTimeAgo, useNow } from "../utils/time";
 
 export type RequestsScreenProps = {
   onOpenRequest(conversationId: string): void;
   onBack(): void;
-};
+} & ScreenHeaderProps;
 
 export function RequestsScreen(props: RequestsScreenProps) {
   const cfg = useCommunityConfig();
@@ -38,7 +39,8 @@ export function RequestsScreen(props: RequestsScreenProps) {
   return <Requests {...props} />;
 }
 
-function Requests({ onOpenRequest, onBack }: RequestsScreenProps) {
+function Requests(props: RequestsScreenProps) {
+  const { onOpenRequest, onBack } = props;
   const t = useT();
   const theme = useCommunityTheme();
   const icons = useCommunityIcons();
@@ -48,26 +50,35 @@ function Requests({ onOpenRequest, onBack }: RequestsScreenProps) {
   const now = useNow();
   // The spinner only answers a pull (see MessagesScreen).
   const [pulling, setPulling] = useState(false);
+  const hostHeader = useScreenHeader(props, {
+    title: t("dms.requests.title"),
+    subtitle: count > 0 ? t("dms.requests.pending", { count }) : undefined,
+    actions: [],
+  });
 
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11y.back")}
-        >
-          <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-        </Pressable>
-        <View style={styles.headerText}>
-          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-            {t("dms.requests.title")}
-          </Text>
-          {count > 0 && <Text style={styles.subtitle}>{t("dms.requests.pending", { count })}</Text>}
+      {!hostHeader && (
+        <View style={styles.header}>
+          <Pressable
+            onPress={onBack}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.back")}
+          >
+            <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+          </Pressable>
+          <View style={styles.headerText}>
+            <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+              {t("dms.requests.title")}
+            </Text>
+            {count > 0 && (
+              <Text style={styles.subtitle}>{t("dms.requests.pending", { count })}</Text>
+            )}
+          </View>
         </View>
-      </View>
+      )}
 
       {isQueryLoading(requests) ? (
         <ActivityIndicator color={theme.colors.accent} style={styles.loader} />

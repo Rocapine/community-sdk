@@ -19,8 +19,10 @@ import { Avatar } from "../components/Avatar";
 import { PressableScale } from "../components/PressableScale";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 
-export function BlockedMembersScreen({ onBack }: { onBack?: () => void }) {
+export function BlockedMembersScreen(props: { onBack?: () => void } & ScreenHeaderProps) {
+  const { onBack } = props;
   const theme = useCommunityTheme();
   const t = useT();
   const icons = useCommunityIcons();
@@ -28,6 +30,7 @@ export function BlockedMembersScreen({ onBack }: { onBack?: () => void }) {
   const blocked = useBlockedMembers();
   const unblock = useUnblockUser();
   const members = blocked.data ?? [];
+  const hostHeader = useScreenHeader(props, { title: t("blocked.title"), actions: [] });
 
   const askUnblock = (member: BlockedMember) =>
     Alert.alert(
@@ -42,24 +45,26 @@ export function BlockedMembersScreen({ onBack }: { onBack?: () => void }) {
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <View style={styles.headerSide}>
-          {onBack && (
-            <Pressable
-              onPress={onBack}
-              style={styles.headerButton}
-              accessibilityRole="button"
-              accessibilityLabel={t("a11y.back")}
-            >
-              <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-            </Pressable>
-          )}
+      {!hostHeader && (
+        <View style={styles.header}>
+          <View style={styles.headerSide}>
+            {onBack && (
+              <Pressable
+                onPress={onBack}
+                style={styles.headerButton}
+                accessibilityRole="button"
+                accessibilityLabel={t("a11y.back")}
+              >
+                <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+              </Pressable>
+            )}
+          </View>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {t("blocked.title")}
+          </Text>
+          <View style={styles.headerSide} />
         </View>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {t("blocked.title")}
-        </Text>
-        <View style={styles.headerSide} />
-      </View>
+      )}
 
       {isQueryLoading(blocked) ? (
         <ActivityIndicator color={theme.colors.accent} style={styles.loader} />
