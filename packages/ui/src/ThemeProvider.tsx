@@ -14,6 +14,7 @@ import { defaultIcons, mergeIcons } from "./icons-default";
 import type { CommunityIconProps, CommunityIconSet } from "./icons";
 import type { AvatarRenderProps } from "./components/Avatar";
 import type { MemberBadgeRenderProps } from "./components/MemberBadge";
+import { ScreenHeaderContext, type ScreenHeaderMode } from "./utils/screenHeader";
 
 const ThemeContext = createContext<CommunityTheme>(defaultTheme);
 const TranslationContext = createContext<TFn>(makeT("en"));
@@ -82,6 +83,10 @@ export function CommunityUIProvider(props: {
    * `until`) is tinted in `accent` and an `adminOnly` topic leads with the
    * `announcement` icon; an entry here replaces those. */
   topicStyles?: Record<string, CommunityTopicStyle>;
+  /** Who draws the pushed screens' header row (profile, notifications, messages,
+   * conversations, groups…) unless a screen's `header` prop says otherwise: `"own"`
+   * (default) or `"host"`, a native header fed by each screen's `onHeaderChange`. */
+  screenHeader?: ScreenHeaderMode;
   children: ReactNode;
 }): ReactElement {
   const {
@@ -94,6 +99,7 @@ export function CommunityUIProvider(props: {
     renderAttachment,
     onOpenAttachment,
     topicStyles,
+    screenHeader,
     children,
   } = props;
   const attachmentHandlers = useMemo<AttachmentHandlers>(
@@ -116,7 +122,9 @@ export function CommunityUIProvider(props: {
               <BackgroundContext.Provider value={background ?? null}>
                 <AttachmentContext.Provider value={attachmentHandlers}>
                   <TopicStylesContext.Provider value={topicStyles ?? NO_TOPIC_STYLES}>
-                    {children}
+                    <ScreenHeaderContext.Provider value={screenHeader ?? "own"}>
+                      {children}
+                    </ScreenHeaderContext.Provider>
                   </TopicStylesContext.Provider>
                 </AttachmentContext.Provider>
               </BackgroundContext.Provider>
