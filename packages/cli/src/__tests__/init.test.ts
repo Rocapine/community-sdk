@@ -273,7 +273,7 @@ describe("runInit", () => {
     const files = fs.readdirSync(path.join(cwd, "supabase", "migrations")).sort();
     const modulesInFileOrder = files.map((f) => f.split("_community_")[1]!.split("_")[0]);
     expect(modulesInFileOrder.at(-1)).toBe("translation");
-    expect(modulesInFileOrder.filter((m) => m === "translation")).toHaveLength(3);
+    expect(modulesInFileOrder.filter((m) => m === "translation")).toHaveLength(4);
     const fnDirs = fs.readdirSync(path.join(cwd, "supabase", "functions")).sort();
     expect(fnDirs).toContain("translate-one");
     expect(fnDirs).toContain("daily-translation");
