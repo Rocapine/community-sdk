@@ -196,7 +196,12 @@ case is left to the daily cron retry and the Slack failure count. Neither
 function ever surfaces a failure to the end user — `daily-translation` posts
 to Slack only when items failed or when items remain and no chain was started
 (depth cap, chain request failed, or no progress; no-op if `SLACK_WEBHOOK_URL`
-unset), and an item that fails simply stays "missing" for a later sweep. The
+unset), and an item that fails simply stays "missing" for a later sweep.
+The lookup (`items_missing_translations`) reads covering indexes
+(`*_translations_sweep_idx`, `translation/004_fast_sweep_lookup.sql`) and never
+the translated texts: without them it reads the whole translations heap, which
+at ~50k items takes 10 s+, hits the PostgREST statement timeout, and the sweep
+returns `failed: 2` with nothing done. The
 chained request forwards the incoming `Authorization` header (the anon key the
 cron/trigger sends), so it passes `verify_jwt` whatever key format the
 platform's `SUPABASE_ANON_KEY` env holds. `notify-comment` and
