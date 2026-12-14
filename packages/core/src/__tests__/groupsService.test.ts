@@ -232,6 +232,39 @@ describe("fetchConversations", () => {
     // An older backend (messaging/001 only) answers without the new columns.
     expect(b).toMatchObject({ title: null, imageUrl: null, groupStatus: null });
   });
+
+  it("maps the last message's attachment, null without one or on an older backend", async () => {
+    const row = {
+      conversation_id: "g1",
+      kind: "group",
+      last_message_at: "2026-12-14T10:00:00Z",
+      last_message_id: "m1",
+      last_body: null,
+      last_author_id: "u1",
+      unread: 0,
+      notify: true,
+      role: "member",
+    };
+    const client = fakeClient({
+      rpc: () => ({
+        data: [
+          { ...row, last_attachment_type: "event", last_attachment_id: "e1" },
+          { ...row, conversation_id: "g2", last_attachment_type: null, last_attachment_id: null },
+          { ...row, conversation_id: "g3" },
+        ],
+        error: null,
+      }),
+    });
+    const [a, b, c] = await fetchConversations(cfgWith(client));
+    expect(a!.lastMessage).toEqual({
+      id: "m1",
+      body: null,
+      authorId: "u1",
+      attachment: { type: "event", id: "e1" },
+    });
+    expect(b!.lastMessage!.attachment).toBeNull();
+    expect(c!.lastMessage!.attachment).toBeNull();
+  });
 });
 
 describe("fetchGroupRemovals", () => {
