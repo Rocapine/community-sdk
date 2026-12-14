@@ -11,7 +11,7 @@ import {
   useGroupOnlineCounts,
   useGroupSearch,
 } from "@rocapine/community-core";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../ThemeProvider";
 import type { CommunityTheme } from "../theme";
@@ -33,6 +33,7 @@ export function GroupsHome({
   onOpenExplore,
   beforeJoinGroup,
   beforeCreate,
+  header,
 }: {
   /** The feed's top bar, which floats over this list. */
   topInset: number;
@@ -42,6 +43,8 @@ export function GroupsHome({
   onOpenExplore(): void;
   beforeJoinGroup?: BeforeJoinGroup;
   beforeCreate?: () => Promise<boolean>;
+  /** Drawn under the search field, above "My groups" (the feed's `renderGroupsHeader`). */
+  header?: ReactNode;
 }) {
   const cfg = useCommunityConfig();
   const settings = groupsSettings(cfg)!;
@@ -107,6 +110,7 @@ export function GroupsHome({
             {error}
           </Text>
         )}
+        {header}
 
         <Text style={styles.section} accessibilityRole="header">
           {t("groups.home.mine")}

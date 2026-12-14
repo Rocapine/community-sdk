@@ -164,6 +164,7 @@ export function CommunityFeedScreen({
   onOpenMessages,
   onOpenExplore,
   beforeJoinGroup,
+  renderGroupsHeader,
 }: {
   onOpenProfile(userId: string, source?: ProfileSource): void;
   onOpenInbox?: () => void;
@@ -185,6 +186,9 @@ export function CommunityFeedScreen({
    * the SDK's account check, told which group (same contract as `beforeCompose`). Absent ⇒ the feed's
    * `beforeCompose` with `requireAccount: "feed"`, else none. */
   beforeJoinGroup?: BeforeJoinGroup;
+  /** Groups home (`messaging.homeLayout: "segmented"`): drawn under its search field,
+   * above "My groups" (e.g. host rows of the member's own circles). */
+  renderGroupsHeader?: () => ReactNode;
   /** Whether this screen is the one on display. A host whose navigator keeps
    * it mounted while hidden (tabs) passes its focus state, so new-post
    * polling stops while the user is on another tab. Defaults to `true`. */
@@ -915,6 +919,7 @@ export function CommunityFeedScreen({
               onOpenExplore={onOpenExplore!}
               beforeJoinGroup={gate}
               beforeCreate={beforeCompose}
+              header={renderGroupsHeader?.()}
             />
           )}
           {/* Kept mounted (hidden) on the Groups side: the feed keeps its place. */}

@@ -580,6 +580,8 @@ function Conversation({
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const pendingReport = useRef<ReportTarget | null>(null);
+  // A host menu entry runs once the menu's Modal is gone, so it may open a sheet (iOS).
+  const pendingHostAction = useRef<(() => void) | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [copyOn] = useState(canCopy);
@@ -761,7 +763,14 @@ function Conversation({
   );
 
   // ---- header ----
-  const hostMenu = conversation && headerMenuItems ? headerMenuItems(conversation) : [];
+  const hostMenu = (conversation && headerMenuItems ? headerMenuItems(conversation) : []).map(
+    (item) => ({
+      ...item,
+      onPress: () => {
+        pendingHostAction.current = item.onPress;
+      },
+    }),
+  );
   const peerName = peer?.name ?? (closed === "blocked" ? t("dms.blockedMember") : "");
   const notify = conversation?.notify ?? false;
   // Other members online only (groups/007 leaves me out), and nothing at 0.
@@ -1009,6 +1018,11 @@ function Conversation({
         visible={headerMenuOpen}
         actions={hostMenu}
         onClose={() => setHeaderMenuOpen(false)}
+        onDismissed={() => {
+          const action = pendingHostAction.current;
+          pendingHostAction.current = null;
+          action?.();
+        }}
       />
       <MessageMenu
         visible={menuOpen}
