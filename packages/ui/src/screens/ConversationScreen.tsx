@@ -50,11 +50,12 @@ import {
   useTranslateMessage,
   useTyping,
   type ChatMessage,
+  type Conversation,
   type LocalImage,
   type MessagingErrorCode,
   type PostAttachment,
 } from "@rocapine/community-core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -132,6 +133,21 @@ export type ConversationScreenProps = {
   /** The screen has the navigator's focus (`useIsFocused()`): the conversation is
    * marked read only while it does. Default true. */
   isFocused?: boolean;
+  /** Drawn under the header, above the messages (e.g. a host banner for this conversation). */
+  renderBelowHeader?: (conversation: Conversation) => ReactNode;
+  /** Drawn right above the composer (e.g. host quick replies). */
+  renderAboveComposer?: (conversation: Conversation) => ReactNode;
+  /** Extra entries for the header's menu, after the SDK's own. */
+  headerMenuItems?: (conversation: Conversation) => ConversationMenuItem[];
+  /** Group chats: drawn above a member's message run (not one's own, not in DMs). */
+  renderAuthorMeta?: (message: ChatMessage) => ReactNode;
+};
+
+export type ConversationMenuItem = {
+  key: string;
+  label: string;
+  destructive?: boolean;
+  onPress(): void;
 };
 
 type Row = {

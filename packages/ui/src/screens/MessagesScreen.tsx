@@ -22,7 +22,7 @@ import {
   useProfile,
   type Conversation,
 } from "@rocapine/community-core";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   BackHandler,
@@ -56,6 +56,10 @@ export type MessagesScreenProps = {
    * Requests row opens them inside this screen. */
   onOpenRequests?(): void;
   onBack(): void;
+  /** Drawn on top of the list of the given tab (e.g. host rows pinned above the inbox). */
+  renderListHeader?: (tab: "conversations" | "groups") => ReactNode;
+  /** Conversations left out of the list (the host draws them itself, e.g. in its header). */
+  excludeConversationIds?: readonly string[];
 };
 
 type Tab = "conversations" | "groups";

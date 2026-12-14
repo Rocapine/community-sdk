@@ -45,7 +45,13 @@ export type AttachmentPlacement = "post" | "thread" | "composer" | "message";
 export type AttachmentVariant = "card" | "banner" | "compact";
 export type RenderAttachment = (
   attachment: PostAttachment,
-  ctx: { placement: AttachmentPlacement; variant: AttachmentVariant; open(): void },
+  ctx: {
+    placement: AttachmentPlacement;
+    variant: AttachmentVariant;
+    open(): void;
+    /** In a chat message (`placement: "message"`): the message it belongs to. */
+    message?: { id: string; authorId: string; conversationId: string; createdAt: string };
+  },
 ) => ReactNode;
 type AttachmentHandlers = {
   render: RenderAttachment | null;
@@ -78,6 +84,12 @@ export function CommunityUIProvider(props: {
   renderAttachment?: RenderAttachment;
   /** Opens the attached content in the app (navigate to the verse, the recipe…). */
   onOpenAttachment?: (attachment: PostAttachment) => void;
+  /** How a chat message's attachment is laid out: `"card"` (default, in the bubble) or
+   * `"line"` (full width, no bubble, no author row: a host event line). */
+  attachmentDisplay?: (attachment: PostAttachment) => "card" | "line";
+  /** The inbox preview of a conversation whose last message carries this attachment;
+   * null keeps the SDK's own preview. */
+  describeAttachment?: (attachment: PostAttachment) => string | null;
   /** Per topic id, how its tab stands out. By default an event topic (`from` /
    * `until`) is tinted in `accent` and an `adminOnly` topic leads with the
    * `announcement` icon; an entry here replaces those. */

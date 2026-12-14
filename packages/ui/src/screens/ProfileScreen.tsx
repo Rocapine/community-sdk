@@ -57,7 +57,7 @@ import {
   useUserPosts,
   type FeedPost,
 } from "@rocapine/community-core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -120,6 +120,14 @@ export function ProfileScreen({
    * `dms.entryPoints`; the feed's `onOpenMessages` fits). Absent: no "Message". */
   onOpenMessages?: OpenDm;
   slots?: PostSlots;
+  /** Drawn under the stats row. */
+  renderProfileExtras?: (p: { userId: string; isOwnProfile: boolean }) => ReactNode;
+  /** Replaces the action row (Message…); `defaultActions` is the SDK's own row. */
+  renderProfileActions?: (p: {
+    userId: string;
+    isOwnProfile: boolean;
+    defaultActions: ReactNode;
+  }) => ReactNode;
   // Top safe-area inset in px. This screen owns its back button and is meant
   // to be mounted as a full-screen route, so on a notched device the host
   // must feed `useSafeAreaInsets().top` here — the SDK deliberately takes no
