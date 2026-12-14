@@ -16,7 +16,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../ThemeProvider";
 import type { CommunityTheme } from "../theme";
 import { GroupConversationRow } from "../screens/MessagesScreen";
-import { exploreRowTap, needsAccount } from "../utils/groups";
+import { exploreRowTap, needsAccount, type BeforeJoinGroup } from "../utils/groups";
 import { isQueryLoading } from "../utils/query";
 import { useNow } from "../utils/time";
 import { GroupFormSheet } from "./GroupFormSheet";
@@ -40,7 +40,7 @@ export function GroupsHome({
   bottomInset: number;
   onOpenGroup(groupId: string, preview: boolean): void;
   onOpenExplore(): void;
-  beforeJoinGroup?: () => Promise<boolean>;
+  beforeJoinGroup?: BeforeJoinGroup;
   beforeCreate?: () => Promise<boolean>;
 }) {
   const cfg = useCommunityConfig();
@@ -152,13 +152,13 @@ export function GroupsHome({
                 busy={joiningId === g.id}
                 onPress={() => {
                   const to = exploreRowTap(g, settings.preview);
-                  if (to === "join") void join(g.id, () => onOpenGroup(g.id, false));
+                  if (to === "join") void join(g, () => onOpenGroup(g.id, false));
                   else onOpenGroup(g.id, to === "preview");
                 }}
                 onAction={(action) =>
                   action === "open"
                     ? onOpenGroup(g.id, false)
-                    : void join(g.id, () => onOpenGroup(g.id, false))
+                    : void join(g, () => onOpenGroup(g.id, false))
                 }
               />
             ))}

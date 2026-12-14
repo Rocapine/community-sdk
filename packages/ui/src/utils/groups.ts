@@ -2,6 +2,9 @@
 import type { Conversation, Group, MessagingErrorCode } from "@rocapine/community-core";
 import type { TFn } from "../i18n";
 
+/** The host's `describeAttachment` (see `CommunityUIProvider`). */
+type DescribeAttachment = (attachment: { type: string; id: string }) => string | null;
+
 /** "X online", or null at 0: presence is shown, absence never. The count leaves me
  * out (groups/007): `group_online_counts` counts the other members. */
 export function onlineLabel(count: number, t: TFn): string | null {
@@ -63,8 +66,12 @@ export function lastMessagePreview(
   t: TFn,
   /** A DM: the peer's message goes without their name. */
   dm = false,
+  /** The host's `describeAttachment`: its text replaces the preview when not null. */
+  describe?: DescribeAttachment | null,
 ): string {
   if (!last) return t("messages.noMessages");
+  const described = last.attachment && describe ? describe(last.attachment) : null;
+  if (described != null) return described.replace(/\s+/g, " ").trim();
   const text = last.body ? last.body.replace(/\s+/g, " ").trim() : t("image.photo");
   if (last.authorId === myUid) return t("messages.you", { text });
   return dm ? text : t("messages.author", { name: authorName ?? "", text });
@@ -77,18 +84,25 @@ export function dmRowSummary(
   c: Pick<Conversation, "peerId" | "lastMessage" | "unread">,
   myUid: string | null,
   t: TFn,
+  describe?: DescribeAttachment | null,
 ): { preview: string; unread: number } {
   if (!c.peerId) return { preview: t("chat.blocked"), unread: 0 };
-  return { preview: lastMessagePreview(c.lastMessage, myUid, null, t, true), unread: c.unread };
+  return {
+    preview: lastMessagePreview(c.lastMessage, myUid, null, t, true, describe),
+    unread: c.unread,
+  };
 }
+
+/** The host gate before joining, told which group (a gate without arguments works too). */
+export type BeforeJoinGroup = (group: { id: string; name: string }) => Promise<boolean>;
 
 /** The host gate before joining: the screen's own `beforeJoinGroup`, else the feed's
  * `beforeCompose` when `requireAccount: "feed"`, else none. */
 export function joinGate(
-  beforeJoinGroup: (() => Promise<boolean>) | undefined,
+  beforeJoinGroup: BeforeJoinGroup | undefined,
   requireAccount: boolean | "feed",
   beforeCompose: (() => Promise<boolean>) | undefined,
-): (() => Promise<boolean>) | undefined {
+): BeforeJoinGroup | undefined {
   return beforeJoinGroup ?? (requireAccount === "feed" ? beforeCompose : undefined);
 }
 
@@ -98,14 +112,16 @@ export function joinGate(
 export async function guardedJoin(steps: {
   accountMissing: boolean;
   onAccountRequired(): void;
-  gate?: () => Promise<boolean>;
+  /** The group being joined, handed to the gate. */
+  group: { id: string; name: string };
+  gate?: BeforeJoinGroup;
   join(): void;
 }): Promise<"account" | "refused" | "joined"> {
   if (steps.accountMissing) {
     steps.onAccountRequired();
     return "account";
   }
-  const allowed = steps.gate ? await steps.gate().catch(() => false) : true;
+  const allowed = steps.gate ? await steps.gate(steps.group).catch(() => false) : true;
   if (!allowed) return "refused";
   steps.join();
   return "joined";

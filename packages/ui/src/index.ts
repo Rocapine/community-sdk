@@ -70,7 +70,12 @@ export type { ReportTarget } from "./components/ReportSheet";
 export { ReportSheet } from "./components/ReportSheet";
 
 export { CommunityFeedScreen } from "./screens/CommunityFeedScreen";
-export { ConversationScreen, type ConversationScreenProps } from "./screens/ConversationScreen";
+export {
+  ConversationScreen,
+  type ConversationMenuItem,
+  type ConversationScreenProps,
+} from "./screens/ConversationScreen";
+export type { BeforeJoinGroup } from "./utils/groups";
 export { MessagesScreen, type MessagesScreenProps } from "./screens/MessagesScreen";
 export { RequestsScreen, type RequestsScreenProps } from "./screens/RequestsScreen";
 export { ExploreGroupsScreen, type ExploreGroupsScreenProps } from "./screens/ExploreGroupsScreen";

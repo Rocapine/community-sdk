@@ -98,6 +98,8 @@ export function ProfileScreen({
   onPressTopic,
   onOpenMessages,
   slots,
+  renderProfileExtras,
+  renderProfileActions,
   topInset = 0,
 }: {
   userId: string;
@@ -170,6 +172,29 @@ export function ProfileScreen({
 
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+
+  // The action row: "Message" on another member's profile, "Edit profile" on mine.
+  const defaultActions = (
+    <>
+      {showMessage && (
+        <PressableScale
+          onPress={() => messageMember.message(userId, "profile")}
+          disabled={messageMember.pending}
+          style={[styles.editPill, styles.messagePill]}
+          accessibilityRole="button"
+          accessibilityLabel={t("dms.message")}
+        >
+          <icons.messages size={16} color={theme.colors.textPrimary} weight="bold" />
+          <Text style={styles.editPillLabel}>{t("dms.message")}</Text>
+        </PressableScale>
+      )}
+      {isMe && (
+        <PressableScale onPress={() => setEditOpen(true)} style={styles.editPill}>
+          <Text style={styles.editPillLabel}>{t("profile.editProfile")}</Text>
+        </PressableScale>
+      )}
+    </>
+  );
   // Spinner only for a pull, never for a background refetch.
   const [pulling, setPulling] = useState(false);
 
@@ -396,23 +421,10 @@ export function ProfileScreen({
                 )}
                 {profile.data.bio ? <Text style={styles.bio}>{profile.data.bio}</Text> : null}
                 <ProfileBadges badges={profile.data.badges} />
-                {showMessage && (
-                  <PressableScale
-                    onPress={() => messageMember.message(userId, "profile")}
-                    disabled={messageMember.pending}
-                    style={[styles.editPill, styles.messagePill]}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("dms.message")}
-                  >
-                    <icons.messages size={16} color={theme.colors.textPrimary} weight="bold" />
-                    <Text style={styles.editPillLabel}>{t("dms.message")}</Text>
-                  </PressableScale>
-                )}
-                {isMe && (
-                  <PressableScale onPress={() => setEditOpen(true)} style={styles.editPill}>
-                    <Text style={styles.editPillLabel}>{t("profile.editProfile")}</Text>
-                  </PressableScale>
-                )}
+                {renderProfileExtras?.({ userId, isOwnProfile: isMe })}
+                {renderProfileActions
+                  ? renderProfileActions({ userId, isOwnProfile: isMe, defaultActions })
+                  : defaultActions}
               </View>
 
               <Text style={styles.sectionLabel}>{t("profile.postsSection")}</Text>

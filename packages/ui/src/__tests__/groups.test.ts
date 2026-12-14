@@ -111,6 +111,15 @@ describe("lastMessagePreview", () => {
   it("keeps one line", () => {
     expect(lastMessagePreview(msg("a\nb"), "me", "Ana", t)).toBe("Ana: a b");
   });
+  it("shows the host's description of an attachment, else its own preview", () => {
+    const event = { ...msg("hi"), attachment: { type: "event", id: "e1" } };
+    const describe = (a: { type: string; id: string }) =>
+      a.type === "event" ? `Event ${a.id}` : null;
+    expect(lastMessagePreview(event, "me", "Ana", t, false, describe)).toBe("Event e1");
+    expect(lastMessagePreview(event, "me", "Ana", t, false, () => null)).toBe("Ana: hi");
+    expect(lastMessagePreview(event, "me", "Ana", t)).toBe("Ana: hi");
+    expect(lastMessagePreview(msg("hi"), "me", "Ana", t, false, describe)).toBe("Ana: hi");
+  });
 });
 
 describe("joinGate", () => {
@@ -125,6 +134,13 @@ describe("joinGate", () => {
     expect(joinGate(undefined, true, compose)).toBeUndefined();
     expect(joinGate(undefined, false, compose)).toBeUndefined();
   });
+  it("hands the host the group being joined; a gate without arguments still works", async () => {
+    const seen: unknown[] = [];
+    const host = async (g: { id: string; name: string }) => (seen.push(g), true);
+    await joinGate(host, true, undefined)!({ id: "g1", name: "Runners" });
+    expect(seen).toEqual([{ id: "g1", name: "Runners" }]);
+    expect(await joinGate(undefined, "feed", compose)!({ id: "g1", name: "Runners" })).toBe(true);
+  });
 });
 
 describe("guardedJoin", () => {
@@ -133,9 +149,10 @@ describe("guardedJoin", () => {
     const result = guardedJoin({
       accountMissing: o.accountMissing ?? false,
       onAccountRequired: () => calls.push("account"),
+      group: { id: "g1", name: "Runners" },
       gate: o.gate
-        ? async () => {
-            calls.push("gate");
+        ? async (g) => {
+            calls.push(`gate:${g.id}:${g.name}`);
             return o.gate!();
           }
         : undefined,
@@ -152,19 +169,25 @@ describe("guardedJoin", () => {
   });
 
   it("runs the gate, then joins", async () => {
-    expect(await run({ gate: async () => true })).toEqual({ r: "joined", calls: ["gate", "join"] });
+    expect(await run({ gate: async () => true })).toEqual({
+      r: "joined",
+      calls: ["gate:g1:Runners", "join"],
+    });
     expect(await run({})).toEqual({ r: "joined", calls: ["join"] });
   });
 
   it("stops on a gate that says no or throws", async () => {
-    expect(await run({ gate: async () => false })).toEqual({ r: "refused", calls: ["gate"] });
+    expect(await run({ gate: async () => false })).toEqual({
+      r: "refused",
+      calls: ["gate:g1:Runners"],
+    });
     expect(
       await run({
         gate: async () => {
           throw new Error("x");
         },
       }),
-    ).toEqual({ r: "refused", calls: ["gate"] });
+    ).toEqual({ r: "refused", calls: ["gate:g1:Runners"] });
   });
 });
 
@@ -300,5 +323,12 @@ describe("dmRowSummary", () => {
       dmRowSummary({ peerId: null, lastMessage: { ...last, authorId: "p" }, unread: 0 }, "me", t)
         .preview,
     ).toBe("You can't write to this member.");
+  });
+  it("uses the host's description of the last attachment", () => {
+    const withEvent = { ...last, attachment: { type: "event", id: "e1" } };
+    expect(
+      dmRowSummary({ peerId: "p", lastMessage: withEvent, unread: 1 }, "me", t, () => "Event")
+        .preview,
+    ).toBe("Event");
   });
 });

@@ -39,6 +39,7 @@ import {
   groupErrorKey,
   needsAccount,
   onlineLabel,
+  type BeforeJoinGroup,
 } from "../utils/groups";
 import { ModalHandoffContext } from "../utils/modalHandoff";
 import { Avatar } from "./Avatar";
@@ -50,7 +51,7 @@ export type GroupLink = {
   /** Its chat, or a read-only preview (`preview`) when I'm not a member. */
   openGroup(groupId: string, preview: boolean): void;
   /** Host gate before joining (same contract as `ExploreGroupsScreen`'s). */
-  beforeJoinGroup?: () => Promise<boolean>;
+  beforeJoinGroup?: BeforeJoinGroup;
 };
 
 export const GroupLinkContext = createContext<GroupLink | null>(null);
@@ -59,7 +60,7 @@ export const GroupLinkContext = createContext<GroupLink | null>(null);
  * failure is a line of copy (an Alert never shows on web). */
 export function useGuardedJoin(
   source: "share" | "explore" | "preview",
-  beforeJoinGroup?: () => Promise<boolean>,
+  beforeJoinGroup?: BeforeJoinGroup,
 ) {
   const cfg = useCommunityConfig();
   const t = useT();
@@ -69,7 +70,8 @@ export function useGuardedJoin(
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
 
-  const join = async (groupId: string, onJoined: () => void) => {
+  const join = async (group: { id: string; name: string }, onJoined: () => void) => {
+    const groupId = group.id;
     if (busy.current) return;
     busy.current = true;
     setError(null);
@@ -81,6 +83,7 @@ export function useGuardedJoin(
     const result = await guardedJoin({
       accountMissing: needsAccount(groupsSettings(cfg)?.requireAccount === true, linked),
       onAccountRequired: () => cfg.host.onAccountRequired?.("joinGroup"),
+      group: { id: group.id, name: group.name },
       gate: beforeJoinGroup,
       join: () =>
         mutation.mutate(
@@ -143,10 +146,10 @@ export function GroupAttachment({
     if (link) presentModal(() => link.openGroup(group.id, preview));
   };
   const action = exploreRowAction(group);
-  const press = () => (action === "open" ? open(false) : void join(group.id, () => open(false)));
+  const press = () => (action === "open" ? open(false) : void join(group, () => open(false)));
   const tap = () => {
     const to = exploreRowTap(group, settings.preview);
-    if (to === "join") void join(group.id, () => open(false));
+    if (to === "join") void join(group, () => open(false));
     else open(to === "preview");
   };
   const tappable = interactive && !!link;
