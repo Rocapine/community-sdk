@@ -100,14 +100,41 @@ export function dayLabel(day: string, today: string, locale: string, t: TFn): st
 /** For each message of one day, newest first: whether it opens (`first`, the oldest)
  * or closes (`last`, the newest) its run of consecutive messages by one author. The
  * bubble shows the name on the first, the avatar and the tail on the last. */
-export function runFlags(items: readonly { authorId: string }[]): {
+export function runFlags<M extends { authorId: string }>(
+  items: readonly M[],
+  /** A host event line (`isLineMessage`): never part of a run, it breaks its author's. */
+  isLine?: (m: M) => boolean,
+): {
   first: boolean;
   last: boolean;
 }[] {
+  // A line stands for itself, so it equals no neighbour.
+  const author = (m: M | undefined) => (m && isLine?.(m) ? m : m?.authorId);
   return items.map((m, i) => ({
-    last: items[i - 1]?.authorId !== m.authorId,
-    first: items[i + 1]?.authorId !== m.authorId,
+    last: author(items[i - 1]) !== author(m),
+    first: author(items[i + 1]) !== author(m),
   }));
+}
+
+/** A message drawn as a host event line (`attachmentDisplay` says `"line"`): full width,
+ * no bubble, no author row, no reactions or menu. A deleted or hidden one stays a bubble. */
+export function isLineMessage(
+  m: { status: string; attachment: { type: string; id: string } | null },
+  display: ((a: { type: string; id: string }) => "card" | "line") | null,
+): boolean {
+  if (!m.attachment || !display || m.status === "deleted" || m.status === "hidden") return false;
+  return display(m.attachment) === "line";
+}
+
+/** The host's `renderAuthorMeta` goes above another member's run in a group: on the
+ * run's first (oldest) message, never in a DM, on my own messages or on a line. */
+export function showsAuthorMeta(p: {
+  group: boolean;
+  own: boolean;
+  first: boolean;
+  line: boolean;
+}): boolean {
+  return p.group && !p.own && p.first && !p.line;
 }
 
 /** The line under "Replying to Ana": the replied message's first line (the composer
@@ -202,6 +229,21 @@ export function sendErrorKey(code: MessagingErrorCode): string {
  * without writing) stays out until its first message. */
 export function shownInList(c: { kind: "dm" | "group"; lastMessage: unknown }): boolean {
   return c.kind === "group" || c.lastMessage !== null;
+}
+
+/** The Messages page's rows: shown ones (`shownInList`), latest first, without the
+ * conversations the host draws itself (`excludeConversationIds`). */
+export function inboxList<
+  C extends {
+    id: string;
+    kind: "dm" | "group";
+    lastMessage: unknown;
+    lastMessageAt: string | null;
+  },
+>(list: readonly C[], exclude: readonly string[] = []): C[] {
+  return list
+    .filter((c) => shownInList(c) && !exclude.includes(c.id))
+    .sort((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? ""));
 }
 
 // ============ DMS ============

@@ -56,8 +56,15 @@ export type RenderAttachment = (
 type AttachmentHandlers = {
   render: RenderAttachment | null;
   open: ((attachment: PostAttachment) => void) | null;
+  display: ((attachment: PostAttachment) => "card" | "line") | null;
+  describe: ((attachment: PostAttachment) => string | null) | null;
 };
-const AttachmentContext = createContext<AttachmentHandlers>({ render: null, open: null });
+const AttachmentContext = createContext<AttachmentHandlers>({
+  render: null,
+  open: null,
+  display: null,
+  describe: null,
+});
 
 export function CommunityUIProvider(props: {
   theme?: DeepPartial<CommunityTheme>;
@@ -105,12 +112,19 @@ export function CommunityUIProvider(props: {
     background,
     renderAttachment,
     onOpenAttachment,
+    attachmentDisplay,
+    describeAttachment,
     topicStyles,
     children,
   } = props;
   const attachmentHandlers = useMemo<AttachmentHandlers>(
-    () => ({ render: renderAttachment ?? null, open: onOpenAttachment ?? null }),
-    [renderAttachment, onOpenAttachment],
+    () => ({
+      render: renderAttachment ?? null,
+      open: onOpenAttachment ?? null,
+      display: attachmentDisplay ?? null,
+      describe: describeAttachment ?? null,
+    }),
+    [renderAttachment, onOpenAttachment, attachmentDisplay, describeAttachment],
   );
   const locale = translations?.locale ?? "en";
   const overrides = translations?.overrides;
@@ -154,7 +168,8 @@ export function useMemberBadgeRenderer(): ((p: MemberBadgeRenderProps) => ReactN
   return useContext(MemberBadgeContext);
 }
 
-/** The host's attachment renderer and opener (null each when not given). */
+/** The host's attachment renderer, opener, chat layout and inbox preview (null each
+ * when not given). */
 export function useAttachmentHandlers(): AttachmentHandlers {
   return useContext(AttachmentContext);
 }

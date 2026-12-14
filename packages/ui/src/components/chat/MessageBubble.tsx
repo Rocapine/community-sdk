@@ -24,7 +24,16 @@ import {
 } from "@rocapine/community-core";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Platform,
   Pressable,
@@ -386,6 +395,7 @@ export const MessageBubble = memo(function MessageBubble({
                   placement="message"
                   variant="compact"
                   onOpen={onOpenAttachment}
+                  message={messageContext(m)}
                 />
               </View>
             )}
@@ -511,6 +521,45 @@ export const MessageBubble = memo(function MessageBubble({
   );
 });
 
+/** What an attachment renderer gets of the message it sits in (`ctx.message`). */
+function messageContext(m: ChatMessage) {
+  return {
+    id: m.id,
+    authorId: m.authorId,
+    conversationId: m.conversationId,
+    createdAt: m.createdAt,
+  };
+}
+
+/** A host event line (`attachmentDisplay` says `"line"`): the host's attachment drawn
+ * full width, with no bubble, author, likes, swipe or menu. */
+export const MessageLine = memo(function MessageLine({
+  message: m,
+  onOpenAttachment,
+}: {
+  message: ChatMessage;
+  onOpenAttachment?(a: PostAttachment): void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.line}>
+      <AttachmentCard
+        attachment={m.attachment!}
+        placement="message"
+        variant="card"
+        onOpen={onOpenAttachment}
+        message={messageContext(m)}
+      />
+    </View>
+  );
+});
+
+/** The host's `renderAuthorMeta`, above a member's run, aligned with the bubbles. */
+export function AuthorMeta({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
+  return <View style={styles.authorMeta}>{children}</View>;
+}
+
 /** A message's photo: the local file while sending, else a signed URL (private
  * bucket). Opens full-screen on a single tap, once the bubble's `doubleTap` failed
  * (a double tap likes instead); screen readers and the web keyboard open it at once. */
@@ -596,6 +645,14 @@ function makeStyles(theme: CommunityTheme) {
     runStart: { marginTop: theme.spacing(2) },
     inRun: { marginTop: theme.spacing(0.5) },
     avatarSpace: { width: AVATAR },
+    line: { marginTop: theme.spacing(2), paddingHorizontal: theme.spacing(3) },
+    // Over the bubble's column (past the avatar), close to the run it introduces.
+    authorMeta: {
+      marginTop: theme.spacing(2),
+      marginBottom: -theme.spacing(1),
+      paddingLeft: theme.spacing(3) + AVATAR + theme.spacing(1.5),
+      paddingRight: theme.spacing(3),
+    },
     replyIcon: {
       position: "absolute",
       left: theme.spacing(3),
