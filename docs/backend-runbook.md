@@ -99,6 +99,7 @@ supabase functions deploy
 | `COMMUNITY_TRANSLATION_LOCALES`                                                          | none                                  | **Required with the translation module.** Comma-separated target locales, e.g. `en,es-ES,es-419,it,pl,pt-PT,pt-BR` — must equal the client's `modules.translation.locales`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `translate-one`, `daily-translation`, `notify-comment`, `broadcast-post`                                      |
 | `COMMUNITY_TRANSLATION_MODEL`                                                            | `gpt-5-mini`                          | Optional.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `translate-one`, `daily-translation`                                                                          |
 | `COMMUNITY_TRANSLATION_STYLE`                                                            | none                                  | Optional per-app voice instruction appended to the translation prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `translate-one`, `daily-translation`                                                                          |
+| `COMMUNITY_TRANSLATION_SWEEP_DAYS`                                                       | `30`                                  | Optional: how many days back `daily-translation` looks for untranslated items. `0` = the whole history (slow once nearly everything is translated: the lookup probes every visible item). A run can ask for the whole history with `{"maxAgeDays": 0}` in its body instead.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `daily-translation`                                                                                           |
 | `COMMUNITY_TRANSLATION_SWEEP_BATCH`                                                      | `250`                                 | Optional test/cost knob: items fetched per kind (post/comment) per `daily-translation` run. A small value (e.g. `2`) forces the self-chain on a small backlog, which is how the chain is exercised on a scratch project.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `daily-translation`                                                                                           |
 | `COMMUNITY_ACCOUNT_PROVIDER`                                                             | none                                  | **Required with the accounts module.** `appwrite` or `jwks`: how `account-session` checks the app's account proof.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `account-session`, `account-delete`                                                                           |
 | `COMMUNITY_ACCOUNT_SECRET`                                                               | none                                  | **Required with the accounts module.** Random, 32 bytes or more (`openssl rand -hex 32`). Keys the synthetic email of each account profile. **Never rotate it once accounts are linked:** every synthetic email would change, and each linked profile's next sign-in would fail until fixed by hand.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `account-session`, `account-delete`                                                                           |
@@ -184,24 +185,29 @@ row is written for the target locale that matches the detected source (the
 UI falls back to the original text for that reader). For a `gpt-5*` model
 the request sets `reasoning.effort=minimal`, since reasoning effort otherwise
 dominates per-item latency. `daily-translation` sweeps daily at 08:30 UTC: it
-back-fills the whole history the first time the module is installed, then
-catches anything `translate-one` missed (an API outage, a locale added to the
-secret afterward), capped at 250 items per kind (post/comment) fetched per run
+catches anything `translate-one` missed in the last 30 days (an API outage;
+`COMMUNITY_TRANSLATION_SWEEP_DAYS` overrides the window), capped at 250 items per kind (post/comment) fetched per run
 (`COMMUNITY_TRANSLATION_SWEEP_BATCH` overrides it). Each invocation translates up to 4 items at a time within a 60s time
 budget; when items remain after the budget (or the fetch itself was capped),
-the function re-invokes itself over HTTP so a first install back-fills the
-whole history in the background, typically within hours (chained up to 200
+the function re-invokes itself over HTTP (with the same window), so a
+whole-history run (`{"maxAgeDays": 0}`: the first install, a locale added to
+the secret afterward) back-fills the history in the background, typically within hours (chained up to 200
 times deep). A run that makes no progress (0 items done) never chains — that
 case is left to the daily cron retry and the Slack failure count. Neither
 function ever surfaces a failure to the end user — `daily-translation` posts
-to Slack only when items failed or when items remain and no chain was started
-(depth cap, chain request failed, or no progress; no-op if `SLACK_WEBHOOK_URL`
-unset), and an item that fails simply stays "missing" for a later sweep.
-The lookup (`items_missing_translations`) reads covering indexes
-(`*_translations_sweep_idx`, `translation/004_fast_sweep_lookup.sql`) and never
-the translated texts: without them it reads the whole translations heap, which
-at ~50k items takes 10 s+, hits the PostgREST statement timeout, and the sweep
-returns `failed: 2` with nothing done. The
+to Slack only when items failed, when items remain and no chain was started
+(depth cap, chain request failed, or no progress), or when the lookup itself
+failed (an `ERROR` message with the database error; the response lists it in
+`lookupErrors`); no-op if `SLACK_WEBHOOK_URL` unset. An item that fails simply
+stays "missing" for a later sweep.
+The lookup (`items_missing_translations(kind, target_locales, max_items,
+max_age_days)`, `translation/005_sweep_window.sql`) walks the visible items
+newest first and probes each one's translations through a covering index
+(`*_translations_sweep_idx`, never the translated texts), stopping at
+`max_items`. When little is missing it probes every item in the window, so the
+window is what keeps it under the PostgREST statement timeout (8 s): with tens of thousands of
+comments the whole history takes seconds cold, 30 days about a
+tenth of that. The
 chained request forwards the incoming `Authorization` header (the anon key the
 cron/trigger sends), so it passes `verify_jwt` whatever key format the
 platform's `SUPABASE_ANON_KEY` env holds. `notify-comment` and
@@ -254,8 +260,9 @@ First install, in this order:
 
    ```bash
    curl -sS -X POST "https://<ref>.supabase.co/functions/v1/daily-translation" \
-     -H "Authorization: Bearer <anon key>" -H "Content-Type: application/json" -d '{}'
-   # {"posts":…,"comments":…,"failed":0,"remaining":…,"chained":true,"depth":0}
+     -H "Authorization: Bearer <anon key>" -H "Content-Type: application/json" \
+     -d '{"maxAgeDays": 0}'
+   # {"posts":…,"comments":…,"failed":0,"remaining":…,"lookupErrors":[],"chained":true,"depth":0}
    ```
 
    `remaining > 0` with `chained: true` means the backfill continues in the
