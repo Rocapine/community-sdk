@@ -21,6 +21,13 @@ const MAX_ITEMS_PER_KIND = Math.max(
   1,
   Number(Deno.env.get("COMMUNITY_TRANSLATION_SWEEP_BATCH")) || 250,
 );
+// COMMUNITY_TRANSLATION_SWEEP_DAYS: how far back the daily sweep looks for
+// misses (default 30). The lookup probes every visible item in the window, so
+// the whole history would hit the statement timeout once nearly everything is
+// translated. 0 = the whole history; a run can also ask for it with
+// {"maxAgeDays": 0} in its body (first backfill, a locale added later).
+const envDays = Number(Deno.env.get("COMMUNITY_TRANSLATION_SWEEP_DAYS") || NaN);
+const DEFAULT_MAX_AGE_DAYS = Number.isFinite(envDays) ? Math.trunc(envDays) : 30;
 const CONCURRENCY = 4;
 const TIME_BUDGET_MS = 60_000;
 const MAX_CHAIN = 200;
@@ -55,16 +62,19 @@ async function groupIdsMissing(): Promise<string[] | null> {
   ).slice(0, MAX_ITEMS_PER_KIND);
 }
 
+type SweepResult = { done: number; failed: number; remaining: number; lookupError?: string };
+
 async function sweep(
   kind: "post" | "comment" | "group",
+  maxAgeDays: number,
   withinBudget: () => boolean,
-): Promise<{ done: number; failed: number; remaining: number }> {
+): Promise<SweepResult> {
   let ids: string[];
   if (kind === "group") {
     const found = await groupIdsMissing();
     if (!found) {
       console.error("group translation sweep lookup failed");
-      return { done: 0, failed: 1, remaining: 0 };
+      return { done: 0, failed: 0, remaining: 0, lookupError: "group lookup failed" };
     }
     ids = found;
   } else {
@@ -72,10 +82,11 @@ async function sweep(
       kind,
       target_locales: TARGET_LOCALES,
       max_items: MAX_ITEMS_PER_KIND,
+      max_age_days: maxAgeDays,
     });
     if (error) {
-      console.error("items_missing_translations failed", error.message);
-      return { done: 0, failed: 1, remaining: 0 };
+      console.error("items_missing_translations failed", kind, error.message);
+      return { done: 0, failed: 0, remaining: 0, lookupError: error.message };
     }
     ids = ((data ?? []) as { id: string }[]).map((row) => row.id);
   }
@@ -102,10 +113,13 @@ Deno.serve(async (req) => {
   }
   const started = Date.now();
   const withinBudget = () => Date.now() - started < TIME_BUDGET_MS;
+  const body = await req.json().catch(() => ({}));
+  const requested = Number(body?.maxAgeDays ?? NaN);
+  const maxAgeDays = Number.isFinite(requested) ? Math.trunc(requested) : DEFAULT_MAX_AGE_DAYS;
 
-  const posts = await sweep("post", withinBudget);
-  const comments = await sweep("comment", withinBudget);
-  const groups = await sweep("group", withinBudget);
+  const posts = await sweep("post", maxAgeDays, withinBudget);
+  const comments = await sweep("comment", maxAgeDays, withinBudget);
+  const groups = await sweep("group", maxAgeDays, withinBudget);
   const done = posts.done + comments.done + groups.done;
   const failed = posts.failed + comments.failed + groups.failed;
   const remaining = posts.remaining + comments.remaining + groups.remaining;
@@ -132,7 +146,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
           "x-community-chain": String(depth + 1),
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ maxAgeDays }),
         signal: controller.signal,
       });
       chained = res.ok;
@@ -150,6 +164,20 @@ Deno.serve(async (req) => {
     }
   }
 
+  // A failed lookup retries nothing at all, so it always reports (a timeout
+  // here once left an outage's gaps untranslated for days without a word).
+  const lookupErrors = (
+    [
+      ["posts", posts],
+      ["comments", comments],
+      ["groups", groups],
+    ] as const
+  ).flatMap(([name, r]) => (r.lookupError ? [`${name}: ${r.lookupError}`] : []));
+  if (lookupErrors.length > 0) {
+    await postToSlack({
+      text: `Daily translation: ERROR, the lookup of untranslated items failed, so those kinds were not retried (${lookupErrors.join("; ")}). Check the items_missing_translations RPC.`,
+    });
+  }
   // Only the last link of a chain reports: an item that always fails would
   // otherwise post a warning on every one of up to 200 chained links.
   if (failed > 0 && !chained) {
@@ -168,6 +196,7 @@ Deno.serve(async (req) => {
     groups: groups.done,
     failed,
     remaining,
+    lookupErrors,
     chained,
     depth,
   });
