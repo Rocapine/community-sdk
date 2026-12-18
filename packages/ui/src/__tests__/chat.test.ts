@@ -9,12 +9,15 @@ import {
   screenErrorCode,
   findOrLoadMessage,
   groupByDay,
+  inboxList,
+  isLineMessage,
   msUntilNextDay,
   quoteExcerpt,
   replyPreview,
   runFlags,
   sendErrorKey,
   shouldSendOnKey,
+  showsAuthorMeta,
   shownInList,
 } from "../utils/chat";
 import {
@@ -129,6 +132,48 @@ describe("runFlags (newest first, one day)", () => {
   it("makes a lone message both first and last", () => {
     expect(runFlags(msgs("a"))).toEqual([{ first: true, last: true }]);
     expect(runFlags([])).toEqual([]);
+  });
+
+  it("never runs a line with its neighbours: it breaks the author's run", () => {
+    const items = [{ authorId: "a" }, { authorId: "a", line: true }, { authorId: "a" }];
+    expect(runFlags(items, (m) => !!m.line)).toEqual([
+      { first: true, last: true },
+      { first: true, last: true },
+      { first: true, last: true },
+    ]);
+  });
+});
+
+describe("showsAuthorMeta (the host's line above a member's run)", () => {
+  const rule = (over: Partial<Parameters<typeof showsAuthorMeta>[0]>) =>
+    showsAuthorMeta({ group: true, own: false, first: true, line: false, ...over });
+  it("goes above the first message of another member's run in a group", () => {
+    expect(rule({})).toBe(true);
+  });
+  it("never in a DM, on my own messages, inside a run or on a line", () => {
+    expect(rule({ group: false })).toBe(false);
+    expect(rule({ own: true })).toBe(false);
+    expect(rule({ first: false })).toBe(false);
+    expect(rule({ line: true })).toBe(false);
+  });
+});
+
+describe("isLineMessage (attachmentDisplay)", () => {
+  const m = (over: object = {}) => ({
+    status: "visible",
+    attachment: { type: "event", id: "e1" } as { type: string; id: string } | null,
+    ...over,
+  });
+  const display = (a: { type: string }) => (a.type === "event" ? "line" : "card") as const;
+  it("is a line when the host asks for one", () => {
+    expect(isLineMessage(m(), display)).toBe(true);
+  });
+  it("stays a bubble for a card, without the callback, without an attachment, or once gone", () => {
+    expect(isLineMessage(m({ attachment: { type: "verse", id: "v" } }), display)).toBe(false);
+    expect(isLineMessage(m(), null)).toBe(false);
+    expect(isLineMessage(m({ attachment: null }), display)).toBe(false);
+    expect(isLineMessage(m({ status: "deleted" }), display)).toBe(false);
+    expect(isLineMessage(m({ status: "hidden" }), display)).toBe(false);
   });
 });
 
@@ -254,6 +299,23 @@ describe("sendErrorKey", () => {
     expect(sendErrorKey("too_many_requests")).toBe("dms.error.tooManyRequests");
     expect(sendErrorKey("dms_off")).toBe("dms.error.dmsOff");
     expect(sendErrorKey("unknown")).toBe("chat.error.generic");
+  });
+});
+
+describe("inboxList (the Messages page's rows)", () => {
+  const c = (id: string, at: string | null, kind: "dm" | "group" = "group", last = true) => ({
+    id,
+    kind,
+    lastMessageAt: at,
+    lastMessage: last ? { id: `m-${id}` } : null,
+  });
+  it("lists latest first, without an empty DM", () => {
+    const list = [c("a", "2026-12-01"), c("b", "2026-12-03"), c("d", null, "dm", false)];
+    expect(inboxList(list).map((x) => x.id)).toEqual(["b", "a"]);
+  });
+  it("leaves out the conversations the host draws itself", () => {
+    const list = [c("a", "2026-12-01"), c("b", "2026-12-03"), c("x", "2026-12-04", "dm")];
+    expect(inboxList(list, ["x", "a"]).map((x) => x.id)).toEqual(["b"]);
   });
 });
 

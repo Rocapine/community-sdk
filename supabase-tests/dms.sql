@@ -1,4 +1,4 @@
--- Direct messages (dms/001_dms.sql … 009_storage_sweep.sql) on the messaging core.
+-- Direct messages (dms/001_dms.sql … 010_last_attachment.sql) on the messaging core.
 -- Run against a backend with messaging and dms applied (groups optional):
 --   npx supabase db query --remote=<ref> --yes -f supabase-tests/dms.sql
 -- Five existing profiles (a, b, c, x, a2) write DMs to each other. Every timestamp
@@ -365,7 +365,17 @@ begin
                  where s.user_id = b), 'the picker keeps B for A (existing DM)';
   perform public.send_message(ab, 'existing DMs keep working');
   assert public.start_dm(b) = ab, 'and open';
+  -- dms/010: the list carries the last message's attachment.
+  m := public.send_message(ab, null, null, null, 'event', 'e1');
   reset role;
+  update public.messages set created_at = now() + interval '1 minute' where id = m.id;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select * into r from public.list_conversations() l where l.conversation_id = ab;
+  assert r.last_message_id = m.id and r.last_attachment_type = 'event' and r.last_attachment_id = 'e1',
+    'the last message''s attachment is listed';
+  reset role;
+  delete from public.messages where id = m.id;
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   set local role authenticated;
   assert not exists (select 1 from public.search_dm_members((select username from public.profiles where id = b)) s

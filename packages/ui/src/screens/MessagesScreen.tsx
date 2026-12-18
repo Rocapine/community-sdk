@@ -22,7 +22,7 @@ import {
   useProfile,
   type Conversation,
 } from "@rocapine/community-core";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   BackHandler,
@@ -33,14 +33,20 @@ import {
   Text,
   View,
 } from "react-native";
-import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../ThemeProvider";
+import {
+  useAttachmentHandlers,
+  useCommunityIcons,
+  useCommunityTheme,
+  useT,
+  useThemedStyles,
+} from "../ThemeProvider";
 import type { CommunityTheme } from "../theme";
 import { Avatar } from "../components/Avatar";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { SegmentedTabs } from "../components/SegmentedTabs";
 import { NewMessageSheet } from "../components/NewMessageSheet";
 import { RequestsScreen } from "./RequestsScreen";
-import { hubView, shownInList, showRequestsRow } from "../utils/chat";
+import { hubView, inboxList, showRequestsRow } from "../utils/chat";
 import { dmRowSummary, lastMessagePreview } from "../utils/groups";
 import { useMessageMember } from "../utils/messageMember";
 import { isQueryLoading } from "../utils/query";
@@ -56,12 +62,15 @@ export type MessagesScreenProps = {
    * Requests row opens them inside this screen. */
   onOpenRequests?(): void;
   onBack(): void;
+  /** Drawn on top of the list of the given tab (e.g. host rows pinned above the inbox). */
+  renderListHeader?: (tab: "conversations" | "groups") => ReactNode;
+  /** Conversations left out of the list and of the tabs' unread counts (the host draws
+   * them itself, e.g. in its header). */
+  excludeConversationIds?: readonly string[];
 };
 
 type Tab = "conversations" | "groups";
 
-const byLatest = (a: Conversation, b: Conversation) =>
-  (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
 const unreadOf = (list: Conversation[]) => list.reduce((n, c) => n + c.unread, 0);
 
 export function MessagesScreen(props: MessagesScreenProps) {
@@ -76,6 +85,8 @@ function Messages({
   onOpenExplore,
   onOpenRequests,
   onBack,
+  renderListHeader,
+  excludeConversationIds,
 }: MessagesScreenProps) {
   const cfg = useCommunityConfig();
   const t = useT();
@@ -112,8 +123,8 @@ function Messages({
   const [pulling, setPulling] = useState(false);
 
   const all = useMemo(
-    () => (conversations.data ?? []).filter(shownInList).sort(byLatest),
-    [conversations.data],
+    () => inboxList(conversations.data ?? [], excludeConversationIds),
+    [conversations.data, excludeConversationIds],
   );
   const groups = useMemo(() => all.filter((c) => c.kind === "group"), [all]);
   const dms = useMemo(() => all.filter((c) => c.kind === "dm"), [all]);
@@ -154,7 +165,17 @@ function Messages({
     </Pressable>
   ) : null;
 
-  const header = showGroups ? (exploreAtBottom ? null : explore) : requestsRow;
+  const ownHeader = showGroups ? (exploreAtBottom ? null : explore) : requestsRow;
+  const hostHeader = renderListHeader?.(showGroups ? "groups" : "conversations");
+  const header =
+    hostHeader != null ? (
+      <>
+        {hostHeader}
+        {ownHeader}
+      </>
+    ) : (
+      ownHeader
+    );
   const newMessage = !showGroups && !!dmsSettings(cfg)?.entryPoints.includes("newMessage");
 
   const refetchRequests = requests.refetch;
@@ -314,8 +335,9 @@ const DmConversationRow = memo(function DmConversationRow({
   const styles = useThemedStyles(makeStyles);
   const myUid = useMyUid();
   const peer = useProfile(c.peerId).data;
+  const describe = useAttachmentHandlers().describe;
   const name = peer?.name ?? (c.peerId ? "" : t("dms.blockedMember"));
-  const { preview, unread: count } = dmRowSummary(c, myUid, t);
+  const { preview, unread: count } = dmRowSummary(c, myUid, t, describe);
   // DMs are always followed: their count never greys.
   const row = { ...c, notify: true, unread: count };
   const unread = count > 0;
@@ -371,7 +393,8 @@ export const GroupConversationRow = memo(function GroupConversationRow({
     c.lastMessage && c.lastMessage.authorId !== myUid ? c.lastMessage.authorId : null;
   const authorName = useProfile(authorId).data?.name ?? null;
   const name = c.title ?? pending?.name ?? "";
-  const preview = lastMessagePreview(c.lastMessage, myUid, authorName, t);
+  const describe = useAttachmentHandlers().describe;
+  const preview = lastMessagePreview(c.lastMessage, myUid, authorName, t, false, describe);
   const unread = c.unread > 0;
   const unreadLabel = unread ? t("messages.unread", { count: c.unread }) : null;
 

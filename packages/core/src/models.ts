@@ -534,7 +534,13 @@ export type Conversation = {
   id: string;
   kind: "dm" | "group";
   lastMessageAt: string | null;
-  lastMessage: { id: string; body: string | null; authorId: string } | null;
+  lastMessage: {
+    id: string;
+    body: string | null;
+    authorId: string;
+    /** The last message's attachment, when the backend returns it (for host previews). */
+    attachment?: PostAttachment | null;
+  } | null;
   unread: number;
   notify: boolean;
   role: "member" | "creator";

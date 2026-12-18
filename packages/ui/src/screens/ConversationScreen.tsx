@@ -50,11 +50,12 @@ import {
   useTranslateMessage,
   useTyping,
   type ChatMessage,
+  type Conversation,
   type LocalImage,
   type MessagingErrorCode,
   type PostAttachment,
 } from "@rocapine/community-core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -71,7 +72,13 @@ import {
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../ThemeProvider";
+import {
+  useAttachmentHandlers,
+  useCommunityIcons,
+  useCommunityTheme,
+  useT,
+  useThemedStyles,
+} from "../ThemeProvider";
 import type { CommunityTheme } from "../theme";
 import { Avatar } from "../components/Avatar";
 import { GroupReviewNotice } from "../components/GroupFormSheet";
@@ -82,7 +89,7 @@ import { ReportSheet, type ReportTarget } from "../components/ReportSheet";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { ChatComposer } from "../components/chat/ChatComposer";
 import { DaySeparator } from "../components/chat/DaySeparator";
-import { MessageBubble } from "../components/chat/MessageBubble";
+import { AuthorMeta, MessageBubble, MessageLine } from "../components/chat/MessageBubble";
 import { MessageMenu, type MessageMenuAction } from "../components/chat/MessageMenu";
 import { OnlineLabel, OnlineText } from "../components/OnlineLabel";
 import { TypingLine } from "../components/chat/TypingLine";
@@ -95,6 +102,7 @@ import {
   findOrLoadMessage,
   groupByDay,
   groupClosed,
+  isLineMessage,
   localDay,
   msUntilNextDay,
   replyPreview,
@@ -103,10 +111,11 @@ import {
   seenMessageId,
   sendErrorKey,
   senderContext,
+  showsAuthorMeta,
   type ChatAction,
 } from "../utils/chat";
 import { canCopy, copyText } from "../utils/clipboard";
-import { groupErrorKey, needsAccount, onlineLabel } from "../utils/groups";
+import { groupErrorKey, needsAccount, onlineLabel, type BeforeJoinGroup } from "../utils/groups";
 import { imagesSupported, pickImage } from "../utils/postImage";
 import { isQueryLoading } from "../utils/query";
 
@@ -126,12 +135,30 @@ export type ConversationScreenProps = {
   /** Host gate run before sending (same contract as the feed's `beforeCompose`):
    * resolve false to cancel. */
   beforeSend?: () => Promise<boolean>;
-  /** Host gate run before joining from the preview, after the SDK's own account check
-   * (same contract; with `requireAccount: "feed"`, pass the feed's `beforeCompose`). */
-  beforeJoinGroup?: () => Promise<boolean>;
+  /** Host gate run before joining from the preview or a group card, after the SDK's own
+   * account check, told which group (same contract; with `requireAccount: "feed"`, pass
+   * the feed's `beforeCompose`). */
+  beforeJoinGroup?: BeforeJoinGroup;
   /** The screen has the navigator's focus (`useIsFocused()`): the conversation is
    * marked read only while it does. Default true. */
   isFocused?: boolean;
+  /** Drawn under the header, above the messages (e.g. a host banner for this conversation). */
+  renderBelowHeader?: (conversation: Conversation) => ReactNode;
+  /** Drawn right above the composer (e.g. host quick replies). */
+  renderAboveComposer?: (conversation: Conversation) => ReactNode;
+  /** Entries of a "…" menu in the header, after the SDK's own (the SDK has none yet: no
+   * entries, no "…"). */
+  headerMenuItems?: (conversation: Conversation) => ConversationMenuItem[];
+  /** Group chats: drawn above a member's message run (not one's own, not in DMs). Rows
+   * are memoized: return an element that reads its own data (`(m) => <Tag id={m.authorId} />`). */
+  renderAuthorMeta?: (message: ChatMessage) => ReactNode;
+};
+
+export type ConversationMenuItem = {
+  key: string;
+  label: string;
+  destructive?: boolean;
+  onPress(): void;
 };
 
 type Row = {
@@ -141,6 +168,8 @@ type Row = {
   /** The message opens / closes its run (`runFlags`). */
   first?: boolean;
   last?: boolean;
+  /** A host event line (`isLineMessage`). */
+  line?: boolean;
 };
 
 /** How often a removed member's screen checks whether they were readmitted. */
@@ -199,7 +228,7 @@ export function ConversationScreen(props: ConversationScreenProps) {
       canOpen
         ? {
             openGroup: (groupId, preview) => latest.current.onOpenGroup?.(groupId, preview),
-            beforeJoinGroup: hasGate ? () => latest.current.beforeJoinGroup!() : undefined,
+            beforeJoinGroup: hasGate ? (g) => latest.current.beforeJoinGroup!(g) : undefined,
           }
         : null,
     [canOpen, hasGate],
@@ -224,6 +253,10 @@ function Conversation({
   beforeSend,
   beforeJoinGroup,
   isFocused = true,
+  renderBelowHeader,
+  renderAboveComposer,
+  headerMenuItems,
+  renderAuthorMeta,
 }: ConversationScreenProps) {
   const cfg = useCommunityConfig();
   const t = useT();
@@ -496,7 +529,9 @@ function Conversation({
     setJoinError(null);
     if (needsAccount(groupsSettings(cfg)!.requireAccount === true, accountLinked))
       return cfg.host.onAccountRequired?.("joinGroup");
-    if (!(await gate(beforeJoinGroup))) return;
+    const name = group?.name ?? "";
+    if (!(await gate(beforeJoinGroup && (() => beforeJoinGroup({ id: conversationId, name })))))
+      return;
     join.mutate(
       { groupId: conversationId, source: "preview" },
       {
@@ -543,7 +578,10 @@ function Conversation({
   // ---- menu ----
   const [menuFor, setMenuFor] = useState<{ m: ChatMessage; authorAdmin: boolean } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const pendingReport = useRef<ReportTarget | null>(null);
+  // A host menu entry runs once the menu's Modal is gone, so it may open a sheet (iOS).
+  const pendingHostAction = useRef<(() => void) | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [copyOn] = useState(canCopy);
@@ -622,17 +660,19 @@ function Conversation({
     const timer = setTimeout(() => setToday(localDay(new Date())), msUntilNextDay(new Date()));
     return () => clearTimeout(timer);
   }, [today]);
+  const display = useAttachmentHandlers().display;
   const rows = useMemo<Row[]>(
     () =>
       groupByDay(pages?.flat() ?? []).flatMap((g) => {
-        const runs = runFlags(g.items);
+        const isLine = (m: ChatMessage) => isLineMessage(m, display);
+        const runs = runFlags(g.items, isLine);
         return [
-          ...g.items.map((m, i) => ({ key: m.id, message: m, ...runs[i] })),
+          ...g.items.map((m, i) => ({ key: m.id, message: m, line: isLine(m), ...runs[i] })),
           // Inverted list: the day's separator comes after its oldest message.
           { key: `day-${g.day}`, day: g.day },
         ];
       }),
-    [pages],
+    [pages, display],
   );
   // "Seen" under my last message only (dm_peer_read may pass older hidden ones).
   const seenId = useMemo(
@@ -667,16 +707,26 @@ function Conversation({
   const pressQuote = useStable((id: string) => void jump(id));
   const openProfile = useStable(onOpenProfile);
   const openAttachment = useStable((a: PostAttachment) => onOpenAttachment?.(a));
+  const hasAuthorMeta = !!renderAuthorMeta;
+  const authorMeta = useStable((m: ChatMessage) => renderAuthorMeta?.(m));
   const renderRow = useCallback(
     ({ item }: { item: Row }) => {
       if (item.day) return <DaySeparator day={item.day} today={today} />;
       const m = item.message!;
       const usable = !isOptimistic(m) && m.status !== "deleted" && m.status !== "hidden";
-      const bubble = (
+      const own = m.authorId === myUid;
+      const meta =
+        hasAuthorMeta &&
+        showsAuthorMeta({ group: kind === "group", own, first: !!item.first, line: !!item.line })
+          ? authorMeta(m)
+          : null;
+      const message = item.line ? (
+        <MessageLine message={m} onOpenAttachment={onOpenAttachment ? openAttachment : undefined} />
+      ) : (
         <MessageBubble
           message={m}
-          own={m.authorId === myUid}
-          showName={kind === "group" && m.authorId !== myUid}
+          own={own}
+          showName={kind === "group" && !own}
           first={!!item.first}
           last={!!item.last}
           translation={translations[m.id]}
@@ -689,18 +739,38 @@ function Conversation({
           onOpenAttachment={onOpenAttachment ? openAttachment : undefined}
         />
       );
-      if (m.id !== seenId) return bubble;
+      if (m.id !== seenId && meta == null) return message;
       return (
         <View>
-          {bubble}
-          <Text style={styles.seen}>{t("chat.seen")}</Text>
+          {meta != null && <AuthorMeta>{meta}</AuthorMeta>}
+          {message}
+          {m.id === seenId && <Text style={styles.seen}>{t("chat.seen")}</Text>}
         </View>
       );
     },
-    [myUid, kind, translations, active, today, !!onOpenAttachment, seenId, styles, t],
+    [
+      myUid,
+      kind,
+      translations,
+      active,
+      today,
+      !!onOpenAttachment,
+      seenId,
+      styles,
+      t,
+      hasAuthorMeta,
+    ],
   );
 
   // ---- header ----
+  const hostMenu = (conversation && headerMenuItems ? headerMenuItems(conversation) : []).map(
+    (item) => ({
+      ...item,
+      onPress: () => {
+        pendingHostAction.current = item.onPress;
+      },
+    }),
+  );
   const peerName = peer?.name ?? (closed === "blocked" ? t("dms.blockedMember") : "");
   const notify = conversation?.notify ?? false;
   // Other members online only (groups/007 leaves me out), and nothing at 0.
@@ -812,7 +882,18 @@ function Conversation({
             )}
           </Pressable>
         )}
+        {hostMenu.length > 0 && (
+          <Pressable
+            onPress={() => setHeaderMenuOpen(true)}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.more")}
+          >
+            <icons.menu size={20} color={theme.colors.textPrimary} weight="bold" />
+          </Pressable>
+        )}
       </View>
+      {conversation && renderBelowHeader?.(conversation)}
 
       <GroupReviewNotice group={group} />
       {requestMode && request && (
@@ -913,6 +994,7 @@ function Conversation({
         ) : (
           <>
             <TypingLine userIds={typingUserIds.filter((id) => id !== myUid)} />
+            {conversation && renderAboveComposer?.(conversation)}
             <ChatComposer
               inputRef={inputRef}
               text={text}
@@ -932,6 +1014,16 @@ function Conversation({
         )}
       </View>
 
+      <MessageMenu
+        visible={headerMenuOpen}
+        actions={hostMenu}
+        onClose={() => setHeaderMenuOpen(false)}
+        onDismissed={() => {
+          const action = pendingHostAction.current;
+          pendingHostAction.current = null;
+          action?.();
+        }}
+      />
       <MessageMenu
         visible={menuOpen}
         actions={menuFor ? menuActions(menuFor.m, menuFor.authorAdmin) : []}

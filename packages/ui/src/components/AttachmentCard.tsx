@@ -22,10 +22,13 @@ export function AttachmentCard({
   variant = "card",
   onOpen,
   onRemove,
+  message,
 }: {
   attachment: PostAttachment;
   placement: AttachmentPlacement;
   variant?: AttachmentVariant;
+  /** In a chat message: the message it belongs to (the renderer's `ctx.message`). */
+  message?: { id: string; authorId: string; conversationId: string; createdAt: string };
   /** Replaces the provider's `onOpenAttachment` (a screen's own prop). */
   onOpen?: (attachment: PostAttachment) => void;
   /** The composer's remove button. */
@@ -41,6 +44,7 @@ export function AttachmentCard({
     placement,
     variant: shown,
     open: () => presentModal(() => (onOpen ?? open)?.(attachment)),
+    ...(message ? { message } : {}),
   });
   const by = attachmentRenderer(attachment.type, node, !!groups);
   if (by === null) return null;

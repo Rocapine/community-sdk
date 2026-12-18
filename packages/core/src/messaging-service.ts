@@ -143,6 +143,9 @@ type ConversationRow = {
   title?: string | null;
   image_path?: string | null;
   group_status?: string | null;
+  // dms/010; absent on an older backend or without dms.
+  last_attachment_type?: string | null;
+  last_attachment_id?: string | null;
 };
 
 type DmPeerRow = { conversation_id: string; peer_id: string; my_state: "active" | "request" };
@@ -162,7 +165,15 @@ export async function fetchConversations(cfg: ResolvedCommunityConfig): Promise<
     kind: r.kind,
     lastMessageAt: r.last_message_at,
     lastMessage: r.last_message_id
-      ? { id: r.last_message_id, body: r.last_body, authorId: r.last_author_id ?? "" }
+      ? {
+          id: r.last_message_id,
+          body: r.last_body,
+          authorId: r.last_author_id ?? "",
+          attachment:
+            r.last_attachment_type && r.last_attachment_id
+              ? { type: r.last_attachment_type, id: r.last_attachment_id }
+              : null,
+        }
       : null,
     unread: r.unread,
     notify: r.notify,

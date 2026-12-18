@@ -35,7 +35,7 @@ import { GroupFormSheet } from "../components/GroupFormSheet";
 import { GroupRow } from "../components/GroupRow";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { useGuardedJoin } from "../components/GroupAttachment";
-import { exploreRowTap, needsAccount } from "../utils/groups";
+import { exploreRowTap, needsAccount, type BeforeJoinGroup } from "../utils/groups";
 import { noFocusRing } from "../utils/noFocusRing";
 import { isQueryLoading } from "../utils/query";
 
@@ -48,9 +48,10 @@ export type ExploreGroupsScreenProps = {
   /** Host gate before creating a group (same contract as the feed's `beforeCompose`):
    * resolve false to cancel. */
   beforeCreate?: () => Promise<boolean>;
-  /** Host gate before joining, after the SDK's own checks (same contract as
-   * `beforeCompose`; with `requireAccount: "feed"`, pass the feed's `beforeCompose`). */
-  beforeJoinGroup?: () => Promise<boolean>;
+  /** Host gate before joining, after the SDK's own checks, told which group (same
+   * contract as `beforeCompose`; with `requireAccount: "feed"`, pass the feed's
+   * `beforeCompose`). */
+  beforeJoinGroup?: BeforeJoinGroup;
 };
 
 export function ExploreGroupsScreen(props: ExploreGroupsScreenProps) {
@@ -109,7 +110,7 @@ function Explore({ onOpenGroup, onBack, beforeCreate, beforeJoinGroup }: Explore
 
   const joinGroup = (g: Group) => {
     if (gating) return;
-    void join(g.id, () => onOpenGroup(g.id, false));
+    void join(g, () => onOpenGroup(g.id, false));
   };
 
   const tap = (g: Group) => {

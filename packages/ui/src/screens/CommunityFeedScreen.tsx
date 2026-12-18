@@ -133,7 +133,7 @@ import { PressableScale } from "../components/PressableScale";
 import { SegmentedTabs } from "../components/SegmentedTabs";
 import { GroupLinkContext, type GroupLink } from "../components/GroupAttachment";
 import { GroupsHome } from "../components/GroupsHome";
-import { joinGate } from "../utils/groups";
+import { joinGate, type BeforeJoinGroup } from "../utils/groups";
 import { useMessageMember, usePrefetchDmFlags } from "../utils/messageMember";
 import { homeSegment, rememberHomeSegment, type HomeSegment } from "../utils/homeSegment";
 import { isQueryLoading } from "../utils/query";
@@ -164,6 +164,7 @@ export function CommunityFeedScreen({
   onOpenMessages,
   onOpenExplore,
   beforeJoinGroup,
+  renderGroupsHeader,
 }: {
   onOpenProfile(userId: string, source?: ProfileSource): void;
   onOpenInbox?: () => void;
@@ -182,9 +183,12 @@ export function CommunityFeedScreen({
    * The Groups home (`messaging.homeLayout: "segmented"`) needs it and `onOpenMessages`. */
   onOpenExplore?: () => void;
   /** Groups module: host gate before joining from a group card or the Groups home, after
-   * the SDK's account check (same contract as `beforeCompose`). Absent ⇒ the feed's
+   * the SDK's account check, told which group (same contract as `beforeCompose`). Absent ⇒ the feed's
    * `beforeCompose` with `requireAccount: "feed"`, else none. */
-  beforeJoinGroup?: () => Promise<boolean>;
+  beforeJoinGroup?: BeforeJoinGroup;
+  /** Groups home (`messaging.homeLayout: "segmented"`): drawn under its search field,
+   * above "My groups" (e.g. host rows of the member's own circles). */
+  renderGroupsHeader?: () => ReactNode;
   /** Whether this screen is the one on display. A host whose navigator keeps
    * it mounted while hidden (tabs) passes its focus state, so new-post
    * polling stops while the user is on another tab. Defaults to `true`. */
@@ -260,7 +264,7 @@ export function CommunityFeedScreen({
       linked
         ? {
             openGroup: (groupId, preview) => latest.current.onOpenMessages?.({ groupId, preview }),
-            beforeJoinGroup: hasGate ? () => latest.current.gate!() : undefined,
+            beforeJoinGroup: hasGate ? (g) => latest.current.gate!(g) : undefined,
           }
         : null,
     [linked, hasGate],
@@ -915,6 +919,7 @@ export function CommunityFeedScreen({
               onOpenExplore={onOpenExplore!}
               beforeJoinGroup={gate}
               beforeCreate={beforeCompose}
+              header={renderGroupsHeader?.()}
             />
           )}
           {/* Kept mounted (hidden) on the Groups side: the feed keeps its place. */}

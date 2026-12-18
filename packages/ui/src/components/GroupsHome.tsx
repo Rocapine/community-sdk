@@ -11,12 +11,12 @@ import {
   useGroupOnlineCounts,
   useGroupSearch,
 } from "@rocapine/community-core";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../ThemeProvider";
 import type { CommunityTheme } from "../theme";
 import { GroupConversationRow } from "../screens/MessagesScreen";
-import { exploreRowTap, needsAccount } from "../utils/groups";
+import { exploreRowTap, needsAccount, type BeforeJoinGroup } from "../utils/groups";
 import { isQueryLoading } from "../utils/query";
 import { useNow } from "../utils/time";
 import { GroupFormSheet } from "./GroupFormSheet";
@@ -33,6 +33,7 @@ export function GroupsHome({
   onOpenExplore,
   beforeJoinGroup,
   beforeCreate,
+  header,
 }: {
   /** The feed's top bar, which floats over this list. */
   topInset: number;
@@ -40,8 +41,10 @@ export function GroupsHome({
   bottomInset: number;
   onOpenGroup(groupId: string, preview: boolean): void;
   onOpenExplore(): void;
-  beforeJoinGroup?: () => Promise<boolean>;
+  beforeJoinGroup?: BeforeJoinGroup;
   beforeCreate?: () => Promise<boolean>;
+  /** Drawn under the search field, above "My groups" (the feed's `renderGroupsHeader`). */
+  header?: ReactNode;
 }) {
   const cfg = useCommunityConfig();
   const settings = groupsSettings(cfg)!;
@@ -107,6 +110,7 @@ export function GroupsHome({
             {error}
           </Text>
         )}
+        {header}
 
         <Text style={styles.section} accessibilityRole="header">
           {t("groups.home.mine")}
@@ -152,13 +156,13 @@ export function GroupsHome({
                 busy={joiningId === g.id}
                 onPress={() => {
                   const to = exploreRowTap(g, settings.preview);
-                  if (to === "join") void join(g.id, () => onOpenGroup(g.id, false));
+                  if (to === "join") void join(g, () => onOpenGroup(g.id, false));
                   else onOpenGroup(g.id, to === "preview");
                 }}
                 onAction={(action) =>
                   action === "open"
                     ? onOpenGroup(g.id, false)
-                    : void join(g.id, () => onOpenGroup(g.id, false))
+                    : void join(g, () => onOpenGroup(g.id, false))
                 }
               />
             ))}
