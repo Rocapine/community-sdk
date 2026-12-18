@@ -82,6 +82,11 @@ import { badgesFor } from "../utils/badges";
 import { canMessage } from "../utils/dms";
 import { useMessageMember, type OpenDm } from "../utils/messageMember";
 import { isQueryLoading } from "../utils/query";
+import {
+  useScreenHeader,
+  type ScreenHeaderAction,
+  type ScreenHeaderProps,
+} from "../utils/screenHeader";
 import { ScreenBackground } from "../components/ScreenBackground";
 import { ProfileEditSheet } from "./ProfileEditSheet";
 
@@ -89,43 +94,46 @@ import { ProfileEditSheet } from "./ProfileEditSheet";
 // header. Reusing this for `onOpenProfile` avoids a self-navigating tap.
 const noop = () => {};
 
-export function ProfileScreen({
-  userId,
-  source = "post",
-  onOpenThread,
-  onBack,
-  onOpenBlockedMembers,
-  onPressTopic,
-  onOpenMessages,
-  slots,
-  topInset = 0,
-}: {
-  userId: string;
-  /** Where the visit came from (see `onOpenProfile`'s second argument), for
-   * the `profileOpened` event. */
-  source?: ProfileSource;
-  /** `focusComment`: opened from the post's comment button — open the
-   * thread with the reply field focused (`ThreadSheet`'s `focusComment`). */
-  onOpenThread(postId: string, focusComment?: boolean): void;
-  onBack?: () => void;
-  /** Opens the host's blocked members screen (`BlockedMembersScreen`). When
-   * given, one's own profile gets a "…" menu with a "Blocked members" item;
-   * absent, one's own profile has no menu. */
-  onOpenBlockedMembers?: () => void;
-  /** A post's topic was tapped: the host takes the user back to its feed on
-   * that topic (see `CommunityFeedScreen`'s `topicRequest`). Absent: topics
-   * are not tappable here. */
-  onPressTopic?(topicId: string): void;
-  /** Dms module: opens a DM started from this profile (the "Message" button, per
-   * `dms.entryPoints`; the feed's `onOpenMessages` fits). Absent: no "Message". */
-  onOpenMessages?: OpenDm;
-  slots?: PostSlots;
-  // Top safe-area inset in px. This screen owns its back button and is meant
-  // to be mounted as a full-screen route, so on a notched device the host
-  // must feed `useSafeAreaInsets().top` here — the SDK deliberately takes no
-  // react-native-safe-area-context dependency of its own (see Sheet.tsx).
-  topInset?: number;
-}) {
+export function ProfileScreen(
+  props: {
+    userId: string;
+    /** Where the visit came from (see `onOpenProfile`'s second argument), for
+     * the `profileOpened` event. */
+    source?: ProfileSource;
+    /** `focusComment`: opened from the post's comment button — open the
+     * thread with the reply field focused (`ThreadSheet`'s `focusComment`). */
+    onOpenThread(postId: string, focusComment?: boolean): void;
+    onBack?: () => void;
+    /** Opens the host's blocked members screen (`BlockedMembersScreen`). When
+     * given, one's own profile gets a "…" menu with a "Blocked members" item;
+     * absent, one's own profile has no menu. */
+    onOpenBlockedMembers?: () => void;
+    /** A post's topic was tapped: the host takes the user back to its feed on
+     * that topic (see `CommunityFeedScreen`'s `topicRequest`). Absent: topics
+     * are not tappable here. */
+    onPressTopic?(topicId: string): void;
+    /** Dms module: opens a DM started from this profile (the "Message" button, per
+     * `dms.entryPoints`; the feed's `onOpenMessages` fits). Absent: no "Message". */
+    onOpenMessages?: OpenDm;
+    slots?: PostSlots;
+    // Top safe-area inset in px. This screen owns its back button and is meant
+    // to be mounted as a full-screen route, so on a notched device the host
+    // must feed `useSafeAreaInsets().top` here — the SDK deliberately takes no
+    // react-native-safe-area-context dependency of its own (see Sheet.tsx). Ignored with
+    // `header: "host"` (the host's header clears the top).
+    topInset?: number;
+  } & ScreenHeaderProps,
+) {
+  const {
+    userId,
+    source = "post",
+    onOpenThread,
+    onBack,
+    onOpenBlockedMembers,
+    onPressTopic,
+    onOpenMessages,
+    slots,
+  } = props;
   const theme = useCommunityTheme();
   const t = useT();
   const icons = useCommunityIcons();
@@ -250,37 +258,53 @@ export function ProfileScreen({
     ]);
   };
 
+  // The "…" menu: on one's own profile, the blocked members; on another's, block.
+  const targetName = profile.data?.name ?? "";
+  const headerMenu: ScreenHeaderAction[] = isMe
+    ? [{ id: "blockedMembers", label: t("blocked.title"), onPress: onOpenBlockedMembers }]
+    : [
+        {
+          id: "block",
+          label: t("menu.blockUser", { name: targetName }),
+          destructive: true,
+          onPress: () =>
+            Alert.alert(
+              t("menu.blockUserConfirmTitle", { name: targetName }),
+              t("menu.blockUserConfirmBody"),
+              [
+                { text: t("menu.cancel"), style: "cancel" },
+                {
+                  text: t("menu.block"),
+                  style: "destructive",
+                  onPress: () => blockUser.mutate({ userId }, { onSuccess: () => onBack?.() }),
+                },
+              ],
+            ),
+        },
+      ];
+  const showHeaderMenu =
+    myUid != null &&
+    !unavailable &&
+    !!profile.data &&
+    (isMe ? onOpenBlockedMembers != null : !profile.data.admin);
   const openHeaderMenu = () => {
     if (!profile.data) return;
-    const targetName = profile.data.name;
-    if (isMe) {
-      Alert.alert(targetName, undefined, [
-        { text: t("blocked.title"), onPress: onOpenBlockedMembers },
-        { text: t("menu.cancel"), style: "cancel" },
-      ]);
-      return;
-    }
     Alert.alert(targetName, undefined, [
-      {
-        text: t("menu.blockUser", { name: targetName }),
-        style: "destructive",
-        onPress: () =>
-          Alert.alert(
-            t("menu.blockUserConfirmTitle", { name: targetName }),
-            t("menu.blockUserConfirmBody"),
-            [
-              { text: t("menu.cancel"), style: "cancel" },
-              {
-                text: t("menu.block"),
-                style: "destructive",
-                onPress: () => blockUser.mutate({ userId }, { onSuccess: () => onBack?.() }),
-              },
-            ],
-          ),
-      },
+      ...headerMenu.map((item) => ({
+        text: item.label,
+        style: item.destructive ? ("destructive" as const) : undefined,
+        onPress: item.onPress,
+      })),
       { text: t("menu.cancel"), style: "cancel" },
     ]);
   };
+  const hostHeader = useScreenHeader(props, {
+    title: targetName,
+    actions: showHeaderMenu
+      ? [{ id: "more", label: t("a11y.more"), icon: "menu", menu: headerMenu }]
+      : [],
+  });
+  const topInset = hostHeader ? 0 : (props.topInset ?? 0);
 
   const askUnblock = (name: string) =>
     Alert.alert(t("menu.unblockUserConfirmTitle", { name }), t("menu.unblockUserConfirmBody"), [
@@ -311,24 +335,22 @@ export function ProfileScreen({
             />
           }
         >
-          <View style={styles.topRow}>
-            {onBack ? (
-              <Pressable
-                onPress={onBack}
-                style={styles.backBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t("a11y.back")}
-              >
-                <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-              </Pressable>
-            ) : (
+          {!hostHeader && (
+            <View style={styles.topRow}>
+              {onBack ? (
+                <Pressable
+                  onPress={onBack}
+                  style={styles.backBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("a11y.back")}
+                >
+                  <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+                </Pressable>
+              ) : (
+                <View style={styles.topRowSpacer} />
+              )}
               <View style={styles.topRowSpacer} />
-            )}
-            <View style={styles.topRowSpacer} />
-            {myUid != null &&
-              !unavailable &&
-              profile.data &&
-              (isMe ? onOpenBlockedMembers != null : !profile.data.admin) && (
+              {showHeaderMenu && (
                 <Pressable
                   onPress={openHeaderMenu}
                   style={styles.dotsBtn}
@@ -338,7 +360,8 @@ export function ProfileScreen({
                   <icons.menu size={22} color={theme.colors.textPrimary} weight="bold" />
                 </Pressable>
               )}
-          </View>
+            </View>
+          )}
 
           {isQueryLoading(profile) ? (
             <ActivityIndicator color={theme.colors.accent} style={styles.spinner} />

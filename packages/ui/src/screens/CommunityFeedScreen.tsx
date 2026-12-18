@@ -81,6 +81,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import {
@@ -164,6 +165,8 @@ export function CommunityFeedScreen({
   onOpenMessages,
   onOpenExplore,
   beforeJoinGroup,
+  composeButton = true,
+  wrapList,
 }: {
   onOpenProfile(userId: string, source?: ProfileSource): void;
   onOpenInbox?: () => void;
@@ -222,6 +225,14 @@ export function CommunityFeedScreen({
   /** Forwarded to this screen's own `ThreadSheet` as `beforeSubmitComment` —
    * see that prop's doc comment. Absent ⇒ byte-identical behavior. */
   beforeSubmitComment?: CommentGate;
+  /** The floating `+` that opens the composer. `false`: none, the host opens the
+   * composer itself (`composeRequest`), e.g. from a `+` in its own tab bar. Default
+   * `true`. */
+  composeButton?: boolean;
+  /** Wraps the feed's list (the scroll view itself), e.g. in a native marker that
+   * must be its direct parent so a native tab bar can follow its scroll. The list
+   * comes first in the screen's tree, before the top bar drawn over it. */
+  wrapList?: (list: ReactElement) => ReactElement;
 }) {
   const theme = useCommunityTheme();
   const t = useT();
@@ -769,6 +780,65 @@ export function CommunityFeedScreen({
   const adminTopic = topicFilter != null && cfg.isAdminTopic(topicFilter);
   const canCompose = !adminTopic || myAdmin;
 
+  const list = (
+    <Animated.FlatList
+      ref={listRef}
+      onScroll={onListScroll}
+      scrollEventThrottle={16}
+      contentInset={insetsTop ? { top: topHeight } : undefined}
+      scrollIndicatorInsets={insetsTop ? { top: topHeight, bottom: chromeH } : { bottom: chromeH }}
+      automaticallyAdjustContentInsets={false}
+      data={posts}
+      keyExtractor={(p: FeedPost) => p.id}
+      renderItem={renderItem}
+      ItemSeparatorComponent={RowSeparator}
+      ListEmptyComponent={
+        isPending ? (
+          <ActivityIndicator color={theme.colors.accent} style={styles.spinner} />
+        ) : isError ? (
+          <Text style={styles.stateText}>{t("feed.unreachableRetry")}</Text>
+        ) : (
+          <Text style={styles.stateText}>
+            {searchActive
+              ? t("feed.noSearchResults")
+              : adminTopic
+                ? t("feed.adminTopicEmpty")
+                : t("feed.empty")}
+          </Text>
+        )
+      }
+      ListFooterComponent={
+        hasNextPage ? (
+          <PressableScale onPress={loadMore} style={styles.loadMore}>
+            {isFetchingNextPage ? (
+              <ActivityIndicator size="small" color={theme.colors.accent} />
+            ) : (
+              <Text style={styles.loadMoreText}>{t("feed.loadMore")}</Text>
+            )}
+          </PressableScale>
+        ) : null
+      }
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.4}
+      refreshControl={
+        <RefreshControl
+          refreshing={pulling}
+          onRefresh={pullToRefresh}
+          tintColor={theme.colors.accent}
+          progressViewOffset={topHeight}
+        />
+      }
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      // Room for the `+` button under the last post. The host's
+      // container clears the bottom safe area (and its tab bar).
+      contentContainerStyle={{
+        paddingTop: insetsTop ? 0 : topHeight,
+        paddingBottom: chromeH + (composeButton ? FAB_SIZE : 0) + theme.spacing(8),
+      }}
+    />
+  );
+
   return (
     <GroupLinkContext.Provider value={groupLink}>
       <ImageViewerHost>
@@ -784,6 +854,41 @@ export function CommunityFeedScreen({
           }
         >
           <ScreenBackground />
+          {/* The list comes before the top bar (drawn over it by `zIndex`): a native
+          tab bar follows the screen's first scroll view, and the topic tabs hold one.
+          Kept mounted (hidden) on the Groups side: the feed keeps its place. */}
+          <View style={[styles.listWrap, onGroups && styles.gone]}>
+            {wrapList ? wrapList(list) : list}
+            {newCount > 0 && (
+              <Animated.View style={[styles.newPill, pillStyle]}>
+                <PressableScale onPress={showNewPosts} style={styles.newPillButton}>
+                  <Text style={styles.newPillText}>{t("feed.newPosts", { count: newCount })}</Text>
+                </PressableScale>
+              </Animated.View>
+            )}
+            {composeButton && !searchOpen && canCompose && (
+              <Animated.View style={[styles.fab, { bottom: chromeH + theme.spacing(4) }, fabStyle]}>
+                <PressableScale
+                  onPress={openComposer}
+                  style={styles.fabButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("feed.compose")}
+                >
+                  <icons.add size={26} color={theme.colors.textInverse} weight="bold" />
+                </PressableScale>
+              </Animated.View>
+            )}
+          </View>
+          {onGroups && (
+            <GroupsHome
+              topInset={groupsTop}
+              bottomInset={chromeH}
+              onOpenGroup={(groupId, preview) => onOpenMessages!({ groupId, preview })}
+              onOpenExplore={onOpenExplore!}
+              beforeJoinGroup={gate}
+              beforeCreate={beforeCompose}
+            />
+          )}
           <Animated.View
             style={[
               styles.top,
@@ -906,99 +1011,6 @@ export function CommunityFeedScreen({
               )}
             </View>
           )}
-
-          {onGroups && (
-            <GroupsHome
-              topInset={groupsTop}
-              bottomInset={chromeH}
-              onOpenGroup={(groupId, preview) => onOpenMessages!({ groupId, preview })}
-              onOpenExplore={onOpenExplore!}
-              beforeJoinGroup={gate}
-              beforeCreate={beforeCompose}
-            />
-          )}
-          {/* Kept mounted (hidden) on the Groups side: the feed keeps its place. */}
-          <View style={[styles.listWrap, onGroups && styles.gone]}>
-            {newCount > 0 && (
-              <Animated.View style={[styles.newPill, pillStyle]}>
-                <PressableScale onPress={showNewPosts} style={styles.newPillButton}>
-                  <Text style={styles.newPillText}>{t("feed.newPosts", { count: newCount })}</Text>
-                </PressableScale>
-              </Animated.View>
-            )}
-
-            <Animated.FlatList
-              ref={listRef}
-              onScroll={onListScroll}
-              scrollEventThrottle={16}
-              contentInset={insetsTop ? { top: topHeight } : undefined}
-              scrollIndicatorInsets={
-                insetsTop ? { top: topHeight, bottom: chromeH } : { bottom: chromeH }
-              }
-              automaticallyAdjustContentInsets={false}
-              data={posts}
-              keyExtractor={(p: FeedPost) => p.id}
-              renderItem={renderItem}
-              ItemSeparatorComponent={RowSeparator}
-              ListEmptyComponent={
-                isPending ? (
-                  <ActivityIndicator color={theme.colors.accent} style={styles.spinner} />
-                ) : isError ? (
-                  <Text style={styles.stateText}>{t("feed.unreachableRetry")}</Text>
-                ) : (
-                  <Text style={styles.stateText}>
-                    {searchActive
-                      ? t("feed.noSearchResults")
-                      : adminTopic
-                        ? t("feed.adminTopicEmpty")
-                        : t("feed.empty")}
-                  </Text>
-                )
-              }
-              ListFooterComponent={
-                hasNextPage ? (
-                  <PressableScale onPress={loadMore} style={styles.loadMore}>
-                    {isFetchingNextPage ? (
-                      <ActivityIndicator size="small" color={theme.colors.accent} />
-                    ) : (
-                      <Text style={styles.loadMoreText}>{t("feed.loadMore")}</Text>
-                    )}
-                  </PressableScale>
-                ) : null
-              }
-              onEndReached={loadMore}
-              onEndReachedThreshold={0.4}
-              refreshControl={
-                <RefreshControl
-                  refreshing={pulling}
-                  onRefresh={pullToRefresh}
-                  tintColor={theme.colors.accent}
-                  progressViewOffset={topHeight}
-                />
-              }
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              // Room for the `+` button under the last post. The host's
-              // container clears the bottom safe area (and its tab bar).
-              contentContainerStyle={{
-                paddingTop: insetsTop ? 0 : topHeight,
-                paddingBottom: chromeH + FAB_SIZE + theme.spacing(8),
-              }}
-            />
-
-            {!searchOpen && canCompose && (
-              <Animated.View style={[styles.fab, { bottom: chromeH + theme.spacing(4) }, fabStyle]}>
-                <PressableScale
-                  onPress={openComposer}
-                  style={styles.fabButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("feed.compose")}
-                >
-                  <icons.add size={26} color={theme.colors.textInverse} weight="bold" />
-                </PressableScale>
-              </Animated.View>
-            )}
-          </View>
 
           <ThreadSheet
             postId={activePostId}

@@ -109,6 +109,7 @@ import { canCopy, copyText } from "../utils/clipboard";
 import { groupErrorKey, needsAccount, onlineLabel } from "../utils/groups";
 import { imagesSupported, pickImage } from "../utils/postImage";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 
 export type ConversationScreenProps = {
   conversationId: string;
@@ -132,7 +133,7 @@ export type ConversationScreenProps = {
   /** The screen has the navigator's focus (`useIsFocused()`): the conversation is
    * marked read only while it does. Default true. */
   isFocused?: boolean;
-};
+} & ScreenHeaderProps;
 
 type Row = {
   key: string;
@@ -214,17 +215,18 @@ export function ConversationScreen(props: ConversationScreenProps) {
   );
 }
 
-function Conversation({
-  conversationId,
-  mode = "member",
-  onOpenProfile,
-  onOpenGroupDetails,
-  onOpenAttachment,
-  onBack,
-  beforeSend,
-  beforeJoinGroup,
-  isFocused = true,
-}: ConversationScreenProps) {
+function Conversation(props: ConversationScreenProps) {
+  const {
+    conversationId,
+    mode = "member",
+    onOpenProfile,
+    onOpenGroupDetails,
+    onOpenAttachment,
+    onBack,
+    beforeSend,
+    beforeJoinGroup,
+    isFocused = true,
+  } = props;
   const cfg = useCommunityConfig();
   const t = useT();
   const theme = useCommunityTheme();
@@ -716,6 +718,35 @@ function Conversation({
         }
       : null;
   const bottomPad = bottom.inset + theme.spacing(2);
+  const toggleNotify = () => {
+    haptic("selection");
+    setNotify.mutate({ groupId: conversationId, notify: !notify }, { onError: fail("notify") });
+  };
+  // The row's title opens the peer's profile or the group's details.
+  const openTitle = isDm
+    ? peerId
+      ? () => onOpenProfile(peerId)
+      : undefined
+    : onOpenGroupDetails && group
+      ? onOpenGroupDetails
+      : undefined;
+  const hostHeader = useScreenHeader(props, {
+    title: isDm ? peerName : (group?.name ?? ""),
+    subtitle: (isDm ? (peerOnline ? t("a11y.online") : null) : onlineText) ?? undefined,
+    onPressTitle: openTitle,
+    actions:
+      active && kind === "group"
+        ? [
+            {
+              id: "notify",
+              label: t("chat.notify"),
+              icon: notify ? "notificationsOn" : "notificationsOff",
+              checked: notify,
+              onPress: toggleNotify,
+            },
+          ]
+        : [],
+  });
 
   return (
     // The bubbles' gestures need a gesture root; the host may not have one.
@@ -728,91 +759,87 @@ function Conversation({
         style={StyleSheet.absoluteFill}
       />
       <ScreenBackground />
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11y.back")}
-        >
-          <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-        </Pressable>
-        {isDm ? (
+      {!hostHeader && (
+        <View style={styles.header}>
           <Pressable
-            onPress={() => peerId && onOpenProfile(peerId)}
-            disabled={!peerId}
-            style={styles.headerInfo}
-            accessibilityRole="button"
-            accessibilityLabel={
-              [peerName, peerOnline ? t("a11y.online") : null].filter(Boolean).join(", ") ||
-              undefined
-            }
-          >
-            <Avatar
-              userId={peerId}
-              name={peerName}
-              url={peer?.avatarUrl ?? null}
-              size={36}
-              placement="dmHeader"
-              admin={peer?.admin ?? false}
-              handle={peer?.handle ?? null}
-              badges={peer?.badges}
-            />
-            <View style={styles.headerText}>
-              <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-                {peerName}
-              </Text>
-              {peerOnline && <OnlineText label={t("a11y.online")} style={styles.subtitle} />}
-            </View>
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={onOpenGroupDetails}
-            disabled={!onOpenGroupDetails || !group}
-            style={styles.headerInfo}
-            accessibilityRole={onOpenGroupDetails ? "button" : undefined}
-            accessibilityLabel={[group?.name, onlineText].filter(Boolean).join(", ") || undefined}
-          >
-            {group && (
-              <Avatar
-                userId={null}
-                groupId={group.id}
-                name={group.name}
-                url={group.imageUrl}
-                size={36}
-                placement="group"
-              />
-            )}
-            <View style={styles.headerText}>
-              <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-                {group?.name ?? ""}
-              </Text>
-              <OnlineLabel count={group ? online : 0} style={styles.subtitle} />
-            </View>
-          </Pressable>
-        )}
-        {active && kind === "group" && (
-          <Pressable
-            onPress={() => {
-              haptic("selection");
-              setNotify.mutate(
-                { groupId: conversationId, notify: !notify },
-                { onError: fail("notify") },
-              );
-            }}
+            onPress={onBack}
             style={styles.headerButton}
-            accessibilityRole="switch"
-            accessibilityLabel={t("chat.notify")}
-            accessibilityState={{ checked: notify }}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.back")}
           >
-            {notify ? (
-              <icons.notificationsOn size={20} color={theme.colors.accent} weight="fill" />
-            ) : (
-              <icons.notificationsOff size={20} color={theme.colors.textMuted} />
-            )}
+            <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
           </Pressable>
-        )}
-      </View>
+          {isDm ? (
+            <Pressable
+              onPress={() => peerId && onOpenProfile(peerId)}
+              disabled={!peerId}
+              style={styles.headerInfo}
+              accessibilityRole="button"
+              accessibilityLabel={
+                [peerName, peerOnline ? t("a11y.online") : null].filter(Boolean).join(", ") ||
+                undefined
+              }
+            >
+              <Avatar
+                userId={peerId}
+                name={peerName}
+                url={peer?.avatarUrl ?? null}
+                size={36}
+                placement="dmHeader"
+                admin={peer?.admin ?? false}
+                handle={peer?.handle ?? null}
+                badges={peer?.badges}
+              />
+              <View style={styles.headerText}>
+                <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+                  {peerName}
+                </Text>
+                {peerOnline && <OnlineText label={t("a11y.online")} style={styles.subtitle} />}
+              </View>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={onOpenGroupDetails}
+              disabled={!onOpenGroupDetails || !group}
+              style={styles.headerInfo}
+              accessibilityRole={onOpenGroupDetails ? "button" : undefined}
+              accessibilityLabel={[group?.name, onlineText].filter(Boolean).join(", ") || undefined}
+            >
+              {group && (
+                <Avatar
+                  userId={null}
+                  groupId={group.id}
+                  name={group.name}
+                  url={group.imageUrl}
+                  size={36}
+                  placement="group"
+                />
+              )}
+              <View style={styles.headerText}>
+                <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+                  {group?.name ?? ""}
+                </Text>
+                <OnlineLabel count={group ? online : 0} style={styles.subtitle} />
+              </View>
+            </Pressable>
+          )}
+          {active && kind === "group" && (
+            <Pressable
+              onPress={toggleNotify}
+              style={styles.headerButton}
+              accessibilityRole="switch"
+              accessibilityLabel={t("chat.notify")}
+              accessibilityState={{ checked: notify }}
+            >
+              {notify ? (
+                <icons.notificationsOn size={20} color={theme.colors.accent} weight="fill" />
+              ) : (
+                <icons.notificationsOff size={20} color={theme.colors.textMuted} />
+              )}
+            </Pressable>
+          )}
+        </View>
+      )}
 
       <GroupReviewNotice group={group} />
       {requestMode && request && (

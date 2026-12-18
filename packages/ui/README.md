@@ -47,6 +47,8 @@ import { CommunityUIProvider } from "@rocapine/community-ui";
 `CommunityUIProvider` must sit inside `@rocapine/community-core`'s
 `CommunityProvider` (see the root README's quickstart). `theme` and
 `translations` are both optional — omit either to get the neutral defaults.
+`screenHeader="host"` hands every pushed screen's header row to your navigator (see
+Native navigation).
 
 ## Theming
 
@@ -283,14 +285,14 @@ you can wrap, replace, or ignore it:
 
 ## Screens
 
-| Screen                    | Key props                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CommunityFeedScreen`     | `onOpenProfile(userId, source?)`, `onOpenInbox?()`, `isFocused?: boolean` (pass your navigator's focus so new-post polling stops on other tabs), `header?: FeedHeaderConfig` (see Feed header), `composeRequest?` (see Attachments), `slots?: PostSlots`, `beforeCompose?`, `beforeSubmitComment?` (see Gating submissions), `topicRequest?` (see Topics), `postRequest?` (see Pushes), `bottomChrome?` (see Feed, composer and topics)                                        |
-| `ThreadSheet`             | `postId: string \| null`, `focusComment?: boolean` (open with the reply field focused), `onClose()`, `onOpenProfile(userId, source?)`, `onPressTopic?(topicId)` (see Topics), `slots?: PostSlots`, `beforeSubmitComment?` — self-contained sheet, render it once and drive it by `postId`; gates the first comment behind `RulesSheet` like the composer does                                                                                                                  |
-| `ProfileScreen`           | `userId: string`, `source?: "post" \| "comment"` (hand back the `source` from `onOpenProfile`, for the `profileOpened` event), `onOpenThread(postId, focusComment?)`, `onBack?()`, `onOpenBlockedMembers?()` (adds the "…" menu to your own profile, with "Blocked members" calling it; open `BlockedMembersScreen`), `topInset?: number` (feed `useSafeAreaInsets().top` when mounting it as a full-screen route), `onPressTopic?(topicId)` (see Topics), `slots?: PostSlots` |
-| `ProfileEditSheet`        | `visible: boolean`, `onClose()`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `NotificationInboxScreen` | `onOpenPost(postId)`, `onOpenCommunity?()` (row with no post attached), `onOpenMessages?({ groupId, preview? })` (groups module: the group a group event is about), `renderInboxRow?(item, defaults, { unread, open, parts })` (see Slots above); an announcement with no author reads `inbox.newsFromTeam` — override it with your app's name                                                                                                                                 |
-| `BlockedMembersScreen`    | `onBack?()` — the members I blocked, each with Unblock; mount it from `ProfileScreen`'s `onOpenBlockedMembers` or your settings (a block hides both members from each other, so this is the way back)                                                                                                                                                                                                                                                                          |
+| Screen                    | Key props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CommunityFeedScreen`     | `onOpenProfile(userId, source?)`, `onOpenInbox?()`, `isFocused?: boolean` (pass your navigator's focus so new-post polling stops on other tabs), `header?: FeedHeaderConfig` (see Feed header), `composeRequest?` (see Attachments), `slots?: PostSlots`, `beforeCompose?`, `beforeSubmitComment?` (see Gating submissions), `topicRequest?` (see Topics), `postRequest?` (see Pushes), `bottomChrome?` (see Feed, composer and topics), `composeButton?`, `wrapList?` (see Native navigation)                                       |
+| `ThreadSheet`             | `postId: string \| null`, `focusComment?: boolean` (open with the reply field focused), `onClose()`, `onOpenProfile(userId, source?)`, `onPressTopic?(topicId)` (see Topics), `slots?: PostSlots`, `beforeSubmitComment?` — self-contained sheet, render it once and drive it by `postId`; gates the first comment behind `RulesSheet` like the composer does                                                                                                                                                                        |
+| `ProfileScreen`           | `userId: string`, `source?: "post" \| "comment"` (hand back the `source` from `onOpenProfile`, for the `profileOpened` event), `onOpenThread(postId, focusComment?)`, `onBack?()`, `onOpenBlockedMembers?()` (adds the "…" menu to your own profile, with "Blocked members" calling it; open `BlockedMembersScreen`), `topInset?: number` (feed `useSafeAreaInsets().top` when mounting it as a full-screen route), `onPressTopic?(topicId)` (see Topics), `slots?: PostSlots`, `header?`, `onHeaderChange?` (see Native navigation) |
+| `ProfileEditSheet`        | `visible: boolean`, `onClose()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `NotificationInboxScreen` | `onOpenPost(postId)`, `onOpenCommunity?()` (row with no post attached), `onOpenMessages?({ groupId, preview? })` (groups module: the group a group event is about), `renderInboxRow?(item, defaults, { unread, open, parts })` (see Slots above); an announcement with no author reads `inbox.newsFromTeam` — override it with your app's name; `header?`, `onHeaderChange?` (see Native navigation)                                                                                                                                 |
+| `BlockedMembersScreen`    | `onBack?()` — the members I blocked, each with Unblock; mount it from `ProfileScreen`'s `onOpenBlockedMembers` or your settings (a block hides both members from each other, so this is the way back); `header?`, `onHeaderChange?` (see Native navigation)                                                                                                                                                                                                                                                                          |
 
 The groups module's screens (`MessagesScreen`, `ConversationScreen`,
 `ExploreGroupsScreen`, `GroupDetailsScreen`, `GroupMembersScreen`) and their props are
@@ -307,6 +309,79 @@ the package's own `CommunitySheet` primitive (built on `@gorhom/bottom-sheet`, i
 See `examples/expo-app/App.tsx` for a complete, working wiring of
 `CommunityFeedScreen` + `ProfileScreen` + `NotificationInboxScreen` +
 `ThreadSheet` behind a simple `useState`-driven router.
+
+## Native navigation
+
+A host with its platform's own navigation (a native stack with the system back button,
+a native tab bar) can draw the chrome around the SDK's screens itself. Every option
+below is off by default.
+
+**Pushed screens.** `ProfileScreen`, `NotificationInboxScreen`, `BlockedMembersScreen`,
+`MessagesScreen`, `RequestsScreen`, `ConversationScreen`, `ExploreGroupsScreen`,
+`GroupDetailsScreen` and `GroupMembersScreen` take `header?: "own" | "host"`. `"own"`
+(the default) draws the screen's header row. `"host"` draws no row, no back button and no
+top space (`ProfileScreen` ignores `topInset`): your header clears the top. The screen
+then reports what its row would show to `onHeaderChange?(header: ScreenHeader)`, on
+mount and each time it changes:
+
+```ts
+type ScreenHeader = {
+  title: string;
+  subtitle?: string; // e.g. "3 pending", "Online"
+  onPressTitle?: () => void; // a DM's title opens the profile, a group's its details
+  actions: ScreenHeaderAction[]; // the row's buttons, back excepted
+};
+type ScreenHeaderAction = {
+  id: string; // stable, e.g. "more", "block"
+  label: string; // localized, also the accessibility label
+  icon?: CommunityIconName; // the icon role the row draws (draw it with useCommunityIcons())
+  destructive?: boolean;
+  disabled?: boolean;
+  checked?: boolean; // a toggle's state
+  onPress?: () => void;
+  menu?: ScreenHeaderAction[]; // a menu the button opens, e.g. a profile's "…"
+};
+```
+
+The callbacks always run the screen's latest state, so a header you set once keeps
+working. Each screen reports:
+
+| Screen                    | Title, subtitle                           | Actions                                                                     |
+| ------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `ProfileScreen`           | the member's name                         | `more` (menu): `blockedMembers` on your own profile, `block` on another's   |
+| `NotificationInboxScreen` | `inbox.title`                             | `markAllRead` (with `inboxReadMode: "tap"`; `disabled` with nothing unread) |
+| `BlockedMembersScreen`    | `blocked.title`                           | none                                                                        |
+| `MessagesScreen`          | `messages.title`                          | `newMessage` (dms with the `"newMessage"` entry point)                      |
+| `RequestsScreen`          | `dms.requests.title`, the pending count   | none                                                                        |
+| `ConversationScreen`      | the peer's or group's name, who is online | `notify` (a group I'm active in; `checked` while notifications are on)      |
+| `ExploreGroupsScreen`     | `groups.explore.title`                    | `create`                                                                    |
+| `GroupDetailsScreen`      | `groups.details.title`                    | none                                                                        |
+| `GroupMembersScreen`      | `groups.members.title`                    | none                                                                        |
+
+`CommunityUIProvider`'s `screenHeader="host"` sets the default for every screen; a
+screen's `header` wins. `onBack` keeps its role where the SDK leaves a screen by itself
+(a block from a profile, a declined DM request). `MessagesScreen` without
+`onOpenRequests` shows the requests inside itself with their own row: pass
+`onOpenRequests` to push them as a route.
+
+```tsx
+<ProfileScreen
+  userId={userId}
+  onOpenThread={openThread}
+  onBack={router.back}
+  header="host"
+  onHeaderChange={(h) =>
+    navigation.setOptions({ title: h.title /* , header buttons from h.actions */ })
+  }
+/>
+```
+
+**Feed.** `composeButton={false}` removes the floating `+`; open the composer yourself
+with `composeRequest={{ requestedAt: Date.now() }}` (same rules and `beforeCompose` gate),
+e.g. from a `+` in your tab bar. `wrapList={(list) => …}` wraps the feed's scroll view,
+e.g. in react-native-screens' `ScrollViewMarker` (its direct parent) so a native tab bar
+follows the feed's scroll. The list comes first in the screen's tree, before the top bar
+drawn over it, since a native tab bar looks for the screen's first scroll view.
 
 ## Feed header
 

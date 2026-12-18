@@ -356,6 +356,9 @@ linked. Show the app's sign-in there.
   composer with `composeRequest={{ attachment: { type: "group", id: group.id }, requestedAt }}`),
   `onLeft` (I left or deleted it: leave this screen and the conversation under it), `onBack`.
 - `GroupMembersScreen`: `groupId`, `onOpenProfile`, `onBack`.
+- Each of them also takes `header?: "own" | "host"` and `onHeaderChange?`: with `"host"`,
+  your native header shows the title and buttons the screen reports instead of its own
+  row (see the UI README's "Native navigation").
 
 `examples/expo-app` wires all of them (`src/routes.ts`, `src/app/messages.tsx`,
 `conversation/[id].tsx`, `explore.tsx`, `group/[id]/`).

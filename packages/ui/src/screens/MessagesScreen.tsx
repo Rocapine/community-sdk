@@ -44,6 +44,7 @@ import { hubView, shownInList, showRequestsRow } from "../utils/chat";
 import { dmRowSummary, lastMessagePreview } from "../utils/groups";
 import { useMessageMember } from "../utils/messageMember";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 import { formatTimeAgo, useNow } from "../utils/time";
 
 export type MessagesScreenProps = {
@@ -53,10 +54,11 @@ export type MessagesScreenProps = {
   onOpenConversation(id: string): void;
   onOpenExplore(): void;
   /** Opens the DM requests on the host's own route (`RequestsScreen`). Without it, the
-   * Requests row opens them inside this screen. */
+   * Requests row opens them inside this screen (with their own header row, whatever
+   * `header` says: a host drawing the header passes this). */
   onOpenRequests?(): void;
   onBack(): void;
-};
+} & ScreenHeaderProps;
 
 type Tab = "conversations" | "groups";
 
@@ -70,13 +72,14 @@ export function MessagesScreen(props: MessagesScreenProps) {
   return <Messages {...props} />;
 }
 
-function Messages({
-  initialTab = "conversations",
-  onOpenConversation,
-  onOpenExplore,
-  onOpenRequests,
-  onBack,
-}: MessagesScreenProps) {
+function Messages(props: MessagesScreenProps) {
+  const {
+    initialTab = "conversations",
+    onOpenConversation,
+    onOpenExplore,
+    onOpenRequests,
+    onBack,
+  } = props;
   const cfg = useCommunityConfig();
   const t = useT();
   const theme = useCommunityTheme();
@@ -156,6 +159,22 @@ function Messages({
 
   const header = showGroups ? (exploreAtBottom ? null : explore) : requestsRow;
   const newMessage = !showGroups && !!dmsSettings(cfg)?.entryPoints.includes("newMessage");
+  const startMessage = () =>
+    messageMember.accountMissing ? cfg.host.onAccountRequired?.("dm") : setPicking(true);
+  const hostHeader = useScreenHeader(props, {
+    title: t("messages.title"),
+    actions: newMessage
+      ? [
+          {
+            id: "newMessage",
+            label: t("dms.new.title"),
+            icon: "compose",
+            disabled: messageMember.pending,
+            onPress: startMessage,
+          },
+        ]
+      : [],
+  });
 
   const refetchRequests = requests.refetch;
   // Android's back closes the nested Requests, not the Messages page under it.
@@ -172,6 +191,7 @@ function Messages({
   if (nested)
     return (
       <RequestsScreen
+        header="own"
         onOpenRequest={onOpenConversation}
         onBack={() => {
           setNested(false);
@@ -183,32 +203,32 @@ function Messages({
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11y.back")}
-        >
-          <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-        </Pressable>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {t("messages.title")}
-        </Text>
-        {newMessage && (
+      {!hostHeader && (
+        <View style={styles.header}>
           <Pressable
-            onPress={() =>
-              messageMember.accountMissing ? cfg.host.onAccountRequired?.("dm") : setPicking(true)
-            }
-            disabled={messageMember.pending}
+            onPress={onBack}
             style={styles.headerButton}
             accessibilityRole="button"
-            accessibilityLabel={t("dms.new.title")}
+            accessibilityLabel={t("a11y.back")}
           >
-            <icons.compose size={22} color={theme.colors.textPrimary} weight="regular" />
+            <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
           </Pressable>
-        )}
-      </View>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {t("messages.title")}
+          </Text>
+          {newMessage && (
+            <Pressable
+              onPress={startMessage}
+              disabled={messageMember.pending}
+              style={styles.headerButton}
+              accessibilityRole="button"
+              accessibilityLabel={t("dms.new.title")}
+            >
+              <icons.compose size={22} color={theme.colors.textPrimary} weight="regular" />
+            </Pressable>
+          )}
+        </View>
+      )}
 
       {view === "tabs" && (
         <SegmentedTabs<Tab>

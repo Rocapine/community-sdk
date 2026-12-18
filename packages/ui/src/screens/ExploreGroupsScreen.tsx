@@ -38,6 +38,7 @@ import { useGuardedJoin } from "../components/GroupAttachment";
 import { exploreRowTap, needsAccount } from "../utils/groups";
 import { noFocusRing } from "../utils/noFocusRing";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -51,7 +52,7 @@ export type ExploreGroupsScreenProps = {
   /** Host gate before joining, after the SDK's own checks (same contract as
    * `beforeCompose`; with `requireAccount: "feed"`, pass the feed's `beforeCompose`). */
   beforeJoinGroup?: () => Promise<boolean>;
-};
+} & ScreenHeaderProps;
 
 export function ExploreGroupsScreen(props: ExploreGroupsScreenProps) {
   const cfg = useCommunityConfig();
@@ -69,7 +70,8 @@ async function passes(gate?: () => Promise<boolean>): Promise<boolean> {
   }
 }
 
-function Explore({ onOpenGroup, onBack, beforeCreate, beforeJoinGroup }: ExploreGroupsScreenProps) {
+function Explore(props: ExploreGroupsScreenProps) {
+  const { onOpenGroup, onBack, beforeCreate, beforeJoinGroup } = props;
   const cfg = useCommunityConfig();
   const settings = groupsSettings(cfg)!;
   const t = useT();
@@ -167,33 +169,48 @@ function Explore({ onOpenGroup, onBack, beforeCreate, beforeJoinGroup }: Explore
       <Text style={styles.section}>{t("groups.explore.recent")}</Text>
     ) : null;
 
+  const hostHeader = useScreenHeader(props, {
+    title: t("groups.explore.title"),
+    actions: [
+      {
+        id: "create",
+        label: t("groups.explore.create"),
+        icon: "add",
+        disabled: gating,
+        onPress: () => void startCreate(),
+      },
+    ],
+  });
+
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11y.back")}
-        >
-          <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-        </Pressable>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {t("groups.explore.title")}
-        </Text>
-        <Pressable
-          onPress={() => void startCreate()}
-          disabled={gating}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("groups.explore.create")}
-        >
-          <View style={styles.plus}>
-            <icons.add size={18} color={theme.colors.textInverse} weight="bold" />
-          </View>
-        </Pressable>
-      </View>
+      {!hostHeader && (
+        <View style={styles.header}>
+          <Pressable
+            onPress={onBack}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.back")}
+          >
+            <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+          </Pressable>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {t("groups.explore.title")}
+          </Text>
+          <Pressable
+            onPress={() => void startCreate()}
+            disabled={gating}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("groups.explore.create")}
+          >
+            <View style={styles.plus}>
+              <icons.add size={18} color={theme.colors.textInverse} weight="bold" />
+            </View>
+          </Pressable>
+        </View>
+      )}
 
       {searchBar}
       <FlatList

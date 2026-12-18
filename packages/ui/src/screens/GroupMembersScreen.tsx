@@ -35,6 +35,7 @@ import { MessageMenu } from "../components/chat/MessageMenu";
 import { canManage } from "../utils/groups";
 import { noFocusRing } from "../utils/noFocusRing";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -42,7 +43,7 @@ export type GroupMembersScreenProps = {
   groupId: string;
   onOpenProfile(userId: string): void;
   onBack(): void;
-};
+} & ScreenHeaderProps;
 
 export function GroupMembersScreen(props: GroupMembersScreenProps) {
   const cfg = useCommunityConfig();
@@ -60,7 +61,8 @@ type Row = {
   section?: boolean;
 };
 
-function Members({ groupId, onOpenProfile, onBack }: GroupMembersScreenProps) {
+function Members(props: GroupMembersScreenProps) {
+  const { groupId, onOpenProfile, onBack } = props;
   const t = useT();
   const theme = useCommunityTheme();
   const icons = useCommunityIcons();
@@ -133,23 +135,27 @@ function Members({ groupId, onOpenProfile, onBack }: GroupMembersScreenProps) {
     );
   };
 
+  const hostHeader = useScreenHeader(props, { title: t("groups.members.title"), actions: [] });
+
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <Pressable
-          onPress={onBack}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11y.back")}
-        >
-          <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-        </Pressable>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {t("groups.members.title")}
-        </Text>
-        <View style={styles.headerButton} />
-      </View>
+      {!hostHeader && (
+        <View style={styles.header}>
+          <Pressable
+            onPress={onBack}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11y.back")}
+          >
+            <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+          </Pressable>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {t("groups.members.title")}
+          </Text>
+          <View style={styles.headerButton} />
+        </View>
+      )}
 
       <View style={styles.searchField}>
         <icons.search size={16} color={theme.colors.textFaint} />

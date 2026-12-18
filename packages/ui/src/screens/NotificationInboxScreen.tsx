@@ -65,6 +65,7 @@ import { useCommunityIcons, useCommunityTheme, useT, useThemedStyles } from "../
 import type { CommunityTheme } from "../theme";
 import { GROUP_INBOX_KINDS, inboxRowTarget, inboxRowText } from "../utils/inboxRow";
 import { isQueryLoading } from "../utils/query";
+import { useScreenHeader, type ScreenHeaderProps } from "../utils/screenHeader";
 import { ScreenBackground } from "../components/ScreenBackground";
 
 const KNOWN_KINDS = new Set<InboxItem["kind"]>([
@@ -77,31 +78,28 @@ const KNOWN_KINDS = new Set<InboxItem["kind"]>([
   "dm_request_accepted",
 ]);
 
-export function NotificationInboxScreen({
-  onOpenPost,
-  onOpenCommunity,
-  onOpenMessages,
-  onBack,
-  renderInboxRow,
-}: {
-  onOpenPost(postId: string): void;
-  /** Groups module: opens a group a `group_*` row is about (`preview`: read-only, for a
-   * removed member); dms module: the DM a `dm_request_accepted` row is about. Same
-   * callback as the feed's `onOpenMessages`. */
-  onOpenMessages?: (
-    target: { groupId: string; preview?: boolean } | { conversationId: string },
-  ) => void;
-  /** Shows a back button left of the centred title. */
-  onBack?: () => void;
-  /** Tapped row with no post attached (e.g. a deleted announcement). */
-  onOpenCommunity?: () => void;
-  /** Custom row renderer. `defaults` is the built-in row (or `null` for a
-   * kind the SDK doesn't know). `meta`: `unread`, the same flag the built-in
-   * rows use for their dot; `open()`, what tapping the built-in row does (opens
-   * the post, marks the item read); `parts`, the built-in row's pieces (the
-   * kind's icon, title, excerpt, "3h"), to rebuild a row of your own from. */
-  renderInboxRow?: (item: InboxItem, defaults: ReactNode | null, meta: InboxRowMeta) => ReactNode;
-}) {
+export function NotificationInboxScreen(
+  props: {
+    onOpenPost(postId: string): void;
+    /** Groups module: opens a group a `group_*` row is about (`preview`: read-only, for a
+     * removed member); dms module: the DM a `dm_request_accepted` row is about. Same
+     * callback as the feed's `onOpenMessages`. */
+    onOpenMessages?: (
+      target: { groupId: string; preview?: boolean } | { conversationId: string },
+    ) => void;
+    /** Shows a back button left of the centred title. */
+    onBack?: () => void;
+    /** Tapped row with no post attached (e.g. a deleted announcement). */
+    onOpenCommunity?: () => void;
+    /** Custom row renderer. `defaults` is the built-in row (or `null` for a
+     * kind the SDK doesn't know). `meta`: `unread`, the same flag the built-in
+     * rows use for their dot; `open()`, what tapping the built-in row does (opens
+     * the post, marks the item read); `parts`, the built-in row's pieces (the
+     * kind's icon, title, excerpt, "3h"), to rebuild a row of your own from. */
+    renderInboxRow?: (item: InboxItem, defaults: ReactNode | null, meta: InboxRowMeta) => ReactNode;
+  } & ScreenHeaderProps,
+) {
+  const { onOpenPost, onOpenCommunity, onOpenMessages, onBack, renderInboxRow } = props;
   const theme = useCommunityTheme();
   const t = useT();
   const cfg = useCommunityConfig();
@@ -164,44 +162,61 @@ export function NotificationInboxScreen({
       onOpenCommunity?.();
   };
 
+  const hostHeader = useScreenHeader(props, {
+    title: t("inbox.title"),
+    actions: tapToRead
+      ? [
+          {
+            id: "markAllRead",
+            label: t("inbox.markAllRead"),
+            icon: "markAllRead",
+            disabled: !anyUnread,
+            onPress: () => markSeen.mutate(),
+          },
+        ]
+      : [],
+  });
+
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <View style={styles.headerSide}>
-          {onBack && (
-            <Pressable
-              onPress={onBack}
-              style={styles.headerButton}
-              accessibilityRole="button"
-              accessibilityLabel={t("a11y.back")}
-            >
-              <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
-            </Pressable>
-          )}
+      {!hostHeader && (
+        <View style={styles.header}>
+          <View style={styles.headerSide}>
+            {onBack && (
+              <Pressable
+                onPress={onBack}
+                style={styles.headerButton}
+                accessibilityRole="button"
+                accessibilityLabel={t("a11y.back")}
+              >
+                <icons.back size={22} color={theme.colors.textPrimary} weight="bold" />
+              </Pressable>
+            )}
+          </View>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {t("inbox.title")}
+          </Text>
+          <View style={[styles.headerSide, styles.headerSideRight]}>
+            {tapToRead && (
+              <Pressable
+                onPress={() => markSeen.mutate()}
+                disabled={!anyUnread}
+                style={[styles.headerButton, !anyUnread && styles.disabled]}
+                accessibilityRole="button"
+                accessibilityLabel={t("inbox.markAllRead")}
+                accessibilityState={{ disabled: !anyUnread }}
+              >
+                <icons.markAllRead
+                  size={22}
+                  color={anyUnread ? theme.colors.accent : theme.colors.textMuted}
+                  weight="regular"
+                />
+              </Pressable>
+            )}
+          </View>
         </View>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {t("inbox.title")}
-        </Text>
-        <View style={[styles.headerSide, styles.headerSideRight]}>
-          {tapToRead && (
-            <Pressable
-              onPress={() => markSeen.mutate()}
-              disabled={!anyUnread}
-              style={[styles.headerButton, !anyUnread && styles.disabled]}
-              accessibilityRole="button"
-              accessibilityLabel={t("inbox.markAllRead")}
-              accessibilityState={{ disabled: !anyUnread }}
-            >
-              <icons.markAllRead
-                size={22}
-                color={anyUnread ? theme.colors.accent : theme.colors.textMuted}
-                weight="regular"
-              />
-            </Pressable>
-          )}
-        </View>
-      </View>
+      )}
 
       {isQueryLoading(inbox) ? (
         <ActivityIndicator color={theme.colors.accent} style={styles.loader} />

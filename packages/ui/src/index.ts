@@ -85,6 +85,12 @@ export {
 } from "./utils/headerZones";
 export { ThreadSheet } from "./screens/ThreadSheet";
 export type { CommentGate } from "./utils/gate";
+export type {
+  ScreenHeader,
+  ScreenHeaderAction,
+  ScreenHeaderMode,
+  ScreenHeaderProps,
+} from "./utils/screenHeader";
 export type { PresentModal } from "./utils/modalHandoff";
 export { ProfileScreen } from "./screens/ProfileScreen";
 export { BlockedMembersScreen } from "./screens/BlockedMembersScreen";
