@@ -133,6 +133,12 @@ export function translationTimeoutMs(contentLength: number, targetCount: number)
  * overran on every try. */
 const OUTPUT_CHARS_PER_CALL = 12_000;
 
+/** Characters a call translates: the text plus its options (poll labels, a
+ * group's description), which come back in every target too. */
+export function textLength(input: { content: string; options: string[] }): number {
+  return input.content.length + input.options.reduce((n, o) => n + o.length, 0);
+}
+
 /** Splits the targets into groups small enough for one call each. */
 export function targetChunks(contentLength: number, targets: string[]): string[][] {
   const size = Math.max(1, Math.floor(OUTPUT_CHARS_PER_CALL / Math.max(1, contentLength)));
@@ -201,11 +207,9 @@ export async function translateItem(input: {
     content: normalizeForTranslation(input.content),
     options: input.options.map(normalizeForTranslation),
   };
-  // Poll labels are translated too, so they count toward each call's output.
-  const length = input.content.length + input.options.reduce((n, o) => n + o.length, 0);
   return mergeParts(
     await Promise.all(
-      targetChunks(length, input.targets).map((targets) =>
+      targetChunks(textLength(input), input.targets).map((targets) =>
         translateTargets({ ...input, targets }, translateChunk),
       ),
     ),
@@ -312,7 +316,7 @@ async function translateChunk(
         // effort=minimal shows up as sweep failures in Slack.
         ...(/^gpt-5/.test(TRANSLATION_MODEL) ? { reasoning: { effort: "minimal" } } : {}),
       }),
-      signal: AbortSignal.timeout(translationTimeoutMs(input.content.length, input.targets.length)),
+      signal: AbortSignal.timeout(translationTimeoutMs(textLength(input), input.targets.length)),
     });
     if (!res.ok) {
       console.error("translation api error", res.status, (await res.text()).slice(0, 300));
