@@ -207,7 +207,12 @@ newest first and probes each one's translations through a covering index
 `max_items`. When little is missing it probes every item in the window, so the
 window is what keeps it under the PostgREST statement timeout (8 s): with tens of thousands of
 comments the whole history takes seconds cold, 30 days about a
-tenth of that. The
+tenth of that. That holds only while the visibility map marks the newest pages
+all-visible: otherwise the index-only scan reads each row (with its text) from
+the table, and a cold call goes over the timeout again.
+`translation/006_sweep_autovacuum.sql` vacuums both translations tables every
+10k inserted rows for that; after installing it, run `vacuum (analyze)
+public.post_translations, public.comment_translations;` once by hand. The
 chained request forwards the incoming `Authorization` header (the anon key the
 cron/trigger sends), so it passes `verify_jwt` whatever key format the
 platform's `SUPABASE_ANON_KEY` env holds. `notify-comment` and
