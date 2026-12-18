@@ -9,6 +9,8 @@ import {
   hasTranslatableContent,
   normalizeForTranslation,
   targetChunks,
+  textLength,
+  translationTimeoutMs,
   translateTargets,
   translationStyleLines,
 } from "./translation.ts";
@@ -143,4 +145,11 @@ Deno.test("groupsMissingLocales: a group missing any target is listed, order kep
     { group_id: "b", locale: "fr" },
   ];
   assertEquals(groupsMissingLocales(["c", "b", "a"], rows, ["fr", "de"]), ["c", "b"]);
+});
+
+Deno.test("textLength: a group's description counts, so its call gets the time it needs", () => {
+  const item = groupToItem({ name: "x".repeat(20), description: "d".repeat(500) });
+  assertEquals(textLength(item), 520);
+  // 20 targets of a 520-character name + description: well over the 20 s base.
+  assertEquals(translationTimeoutMs(textLength(item), 20) > 60_000, true);
 });
